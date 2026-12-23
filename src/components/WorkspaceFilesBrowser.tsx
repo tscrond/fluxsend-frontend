@@ -9,6 +9,7 @@ import {
   getWorkspaceFileDownloadUrl,
   getWorkspaceFileVersions,
   getWorkspaceFileVersionDownloadUrl,
+  restoreWorkspaceFileVersion,
   type WorkspaceFileEntry,
   type WorkspaceFolderEntry,
   type WorkspaceFilesTree,
@@ -691,6 +692,11 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
           fileName={historyFile.name}
           loadPage={(cursor) => getWorkspaceFileVersions(workspaceId, historyFile.id, cursor)}
           downloadUrl={(versionId, mode) => getWorkspaceFileVersionDownloadUrl(workspaceId, historyFile.id, versionId, mode)}
+          restoreVersion={(version, expectedCurrentVersionId) => (
+            restoreWorkspaceFileVersion(workspaceId, historyFile.id, version.id, expectedCurrentVersionId)
+              .then(() => undefined)
+          )}
+          onRestored={() => void fetchTree(currentPath)}
           onClose={() => setHistoryFile(null)}
         />
       )}

@@ -16,7 +16,7 @@ import {
   ListItemText,
   Typography,
 } from '@mui/material';
-import { Download, History, RefreshCw, X } from 'lucide-react';
+import { Download, History, RefreshCw, RotateCcw, X } from 'lucide-react';
 import type { FileVersion, FileVersionPage } from '@/api';
 import { formatBytes } from '@/lib/utils';
 
@@ -25,6 +25,8 @@ interface Props {
   fileName: string;
   loadPage: (cursor?: string) => Promise<FileVersionPage>;
   downloadUrl: (versionId: string, mode: 'inline' | 'download') => string;
+  restoreVersion?: (version: FileVersion, expectedCurrentVersionId?: string) => Promise<void>;
+  onRestored?: () => void;
   onClose: () => void;
 }
 
@@ -42,6 +44,8 @@ export default function FileVersionHistoryDialog({
   fileName,
   loadPage,
   downloadUrl,
+  restoreVersion,
+  onRestored,
   onClose,
 }: Props) {
   const [versions, setVersions] = useState<FileVersion[]>([]);
@@ -49,6 +53,9 @@ export default function FileVersionHistoryDialog({
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [restoreTarget, setRestoreTarget] = useState<FileVersion | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
   const loadPageRef = useRef(loadPage);
 
   useEffect(() => {
@@ -93,8 +100,26 @@ export default function FileVersionHistoryDialog({
     }
   };
 
+  const confirmRestore = async () => {
+    if (!restoreTarget || !restoreVersion) return;
+    const currentVersion = versions.find((version) => version.is_current);
+    setRestoring(true);
+    setRestoreError(null);
+    try {
+      await restoreVersion(restoreTarget, currentVersion?.id);
+      setRestoreTarget(null);
+      await fetchFirstPage();
+      onRestored?.();
+    } catch (err) {
+      setRestoreError(err instanceof Error ? err.message : 'Failed to restore this version');
+    } finally {
+      setRestoring(false);
+    }
+  };
+
   return (
-    <Dialog
+    <>
+      <Dialog
       open={open}
       onClose={onClose}
       maxWidth="sm"
@@ -145,16 +170,30 @@ export default function FileVersionHistoryDialog({
               <div key={version.id}>
                 <ListItem
                   alignItems="flex-start"
-                  secondaryAction={(
-                    <IconButton
-                      component="a"
-                      href={downloadUrl(version.id, 'download')}
-                      aria-label={`Download version ${version.version_number}`}
-                      title={`Download v${version.version_number}`}
-                    >
-                      <Download size={18} />
-                    </IconButton>
-                  )}
+                    secondaryAction={(
+                      <Box className="flex items-center gap-0.5">
+                        {restoreVersion && !version.is_current && (
+                          <IconButton
+                            aria-label={`Restore version ${version.version_number}`}
+                            title={`Restore v${version.version_number}`}
+                            onClick={() => {
+                              setRestoreError(null);
+                              setRestoreTarget(version);
+                            }}
+                          >
+                            <RotateCcw size={17} />
+                          </IconButton>
+                        )}
+                        <IconButton
+                          component="a"
+                          href={downloadUrl(version.id, 'download')}
+                          aria-label={`Download version ${version.version_number}`}
+                          title={`Download v${version.version_number}`}
+                        >
+                          <Download size={18} />
+                        </IconButton>
+                      </Box>
+                    )}
                 >
                   <ListItemText
                     primary={(
@@ -207,9 +246,40 @@ export default function FileVersionHistoryDialog({
           </List>
         )}
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Close</Button>
-      </DialogActions>
-    </Dialog>
+        <DialogActions>
+          <Button onClick={onClose}>Close</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(restoreTarget)}
+        onClose={() => !restoring && setRestoreTarget(null)}
+        maxWidth="xs"
+        fullWidth
+        aria-labelledby="restore-version-title"
+      >
+        <DialogTitle id="restore-version-title">Restore version v{restoreTarget?.version_number}</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            Restore creates a new current version and keeps all existing versions. It does not remove or renumber
+            history.
+          </Typography>
+          {restoreError && (
+            <Alert severity="error" className="mt-3">{restoreError}</Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button autoFocus onClick={() => setRestoreTarget(null)} disabled={restoring}>Cancel</Button>
+          <Button
+            variant="contained"
+            onClick={() => void confirmRestore()}
+            disabled={restoring || !restoreVersion}
+            startIcon={restoring ? <CircularProgress size={14} color="inherit" /> : <RotateCcw size={14} />}
+          >
+            {restoring ? 'Restoring…' : 'Restore as new version'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
   );
 }
