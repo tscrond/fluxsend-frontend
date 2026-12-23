@@ -3,6 +3,7 @@ import {
   getFilesTree, deleteFile, deleteFilesBatch, deleteFolder, moveFile, moveFolder,
   getPrivateDownloadToken, getPrivateDownloadUrl,
   getPersonalFileVersions, getPersonalFileVersionDownloadUrl,
+  restorePersonalFileVersion,
   getUserBucket,
   type TreeEntry, type TreeResponse, type ObjectMetadata,
 } from '@/api';
@@ -774,6 +775,11 @@ export default function FilesPage() {
           fileName={historyFile.name}
           loadPage={(cursor) => getPersonalFileVersions(historyFile.id!, cursor)}
           downloadUrl={(versionId, mode) => getPersonalFileVersionDownloadUrl(historyFile.id!, versionId, mode)}
+          restoreVersion={(version, expectedCurrentVersionId) => (
+            restorePersonalFileVersion(historyFile.id!, version.id, expectedCurrentVersionId)
+              .then(() => undefined)
+          )}
+          onRestored={() => void fetchTree(currentPath)}
           onClose={() => setHistoryFile(null)}
         />
       )}

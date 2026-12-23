@@ -907,10 +907,29 @@ export function getPersonalFileVersionDownloadUrl(
   return `${API_BASE}/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}/download?mode=${mode}`;
 }
 
+<<<<<<< HEAD
 export function deletePersonalFileVersion(fileId: number, versionId: string): Promise<{ version_id: string }> {
   return request<{ version_id: string }>(
     `/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}`,
     { method: 'DELETE' },
+=======
+export function restorePersonalFileVersion(
+  fileId: number,
+  versionId: string,
+  expectedCurrentVersionId?: string,
+): Promise<FileVersion> {
+  return request<FileVersion>(
+    `/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}/restore`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(
+        expectedCurrentVersionId
+          ? { expected_current_version_id: expectedCurrentVersionId }
+          : {},
+      ),
+    },
+>>>>>>> origin/feat/bob-190-version-history-ui
   );
 }
 
@@ -1222,6 +1241,7 @@ export function getWorkspaceFileVersionDownloadUrl(
   return `${API_BASE}/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}/download?mode=${mode}`;
 }
 
+<<<<<<< HEAD
 export function deleteWorkspaceFileVersion(
   workspaceId: string,
   fileId: string,
@@ -1230,6 +1250,25 @@ export function deleteWorkspaceFileVersion(
   return request<{ version_id: string }>(
     `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}`,
     { method: 'DELETE' },
+=======
+export function restoreWorkspaceFileVersion(
+  workspaceId: string,
+  fileId: string,
+  versionId: string,
+  expectedCurrentVersionId?: string,
+): Promise<FileVersion> {
+  return request<FileVersion>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}/restore`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(
+        expectedCurrentVersionId
+          ? { expected_current_version_id: expectedCurrentVersionId }
+          : {},
+      ),
+    },
+>>>>>>> origin/feat/bob-190-version-history-ui
   );
 }
 
