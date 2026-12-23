@@ -871,6 +871,24 @@ export interface FileVersionPage {
   next_cursor?: string;
 }
 
+export interface VersionDeletionCandidate {
+  version_id: string;
+  file_id: string;
+  file_name: string;
+  version_number: number;
+  size: number;
+}
+
+export interface StorageQuotaErrorDetails {
+  current_bytes: number;
+  history_bytes: number;
+  total_bytes: number;
+  incoming_bytes: number;
+  max_bytes: number;
+  remaining_bytes: number;
+  candidate?: VersionDeletionCandidate;
+}
+
 export function getPersonalFileVersions(
   fileId: number,
   cursor?: string,
@@ -887,6 +905,13 @@ export function getPersonalFileVersionDownloadUrl(
   mode: 'inline' | 'download' = 'download',
 ): string {
   return `${API_BASE}/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}/download?mode=${mode}`;
+}
+
+export function deletePersonalFileVersion(fileId: number, versionId: string): Promise<{ version_id: string }> {
+  return request<{ version_id: string }>(
+    `/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}`,
+    { method: 'DELETE' },
+  );
 }
 
 export function getFilesTree(path?: string): Promise<TreeResponse> {
@@ -1195,6 +1220,17 @@ export function getWorkspaceFileVersionDownloadUrl(
   mode: 'inline' | 'download' = 'download',
 ): string {
   return `${API_BASE}/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}/download?mode=${mode}`;
+}
+
+export function deleteWorkspaceFileVersion(
+  workspaceId: string,
+  fileId: string,
+  versionId: string,
+): Promise<{ version_id: string }> {
+  return request<{ version_id: string }>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}`,
+    { method: 'DELETE' },
+  );
 }
 
 export function uploadWorkspaceFile(
