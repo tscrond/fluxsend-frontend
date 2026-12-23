@@ -838,6 +838,7 @@ export function deleteAccount(deleteUserData: boolean): Promise<DeleteAccountRes
 // ─── Folders ────────────────────────────────────────────────────────────────
 
 export interface TreeEntry {
+  id?: number;
   name: string;
   file_type: string;
   size: number;
@@ -848,6 +849,44 @@ export interface TreeResponse {
   path: string;
   folders: string[] | null;
   files: TreeEntry[] | null;
+}
+
+export interface FileVersion {
+  id: string;
+  file_id: string;
+  version_number: number;
+  size: number;
+  mime_type: string;
+  checksum: string;
+  created_by?: string;
+  created_by_email?: string;
+  created_at: string;
+  is_current: boolean;
+  source_version_id?: string;
+  comment?: string;
+}
+
+export interface FileVersionPage {
+  versions: FileVersion[] | null;
+  next_cursor?: string;
+}
+
+export function getPersonalFileVersions(
+  fileId: number,
+  cursor?: string,
+  limit = 50,
+): Promise<FileVersionPage> {
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (cursor) query.set('cursor', cursor);
+  return request<FileVersionPage>(`/files/${encodeURIComponent(String(fileId))}/versions?${query}`);
+}
+
+export function getPersonalFileVersionDownloadUrl(
+  fileId: number,
+  versionId: string,
+  mode: 'inline' | 'download' = 'download',
+): string {
+  return `${API_BASE}/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}/download?mode=${mode}`;
 }
 
 export function getFilesTree(path?: string): Promise<TreeResponse> {
@@ -1136,6 +1175,28 @@ export function getWorkspaceFilesTree(workspaceId: string, path?: string): Promi
   return request<WorkspaceFilesTree>(`/workspaces/${encodeURIComponent(workspaceId)}/files/tree${qs}`);
 }
 
+export function getWorkspaceFileVersions(
+  workspaceId: string,
+  fileId: string,
+  cursor?: string,
+  limit = 50,
+): Promise<FileVersionPage> {
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (cursor) query.set('cursor', cursor);
+  return request<FileVersionPage>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions?${query}`,
+  );
+}
+
+export function getWorkspaceFileVersionDownloadUrl(
+  workspaceId: string,
+  fileId: string,
+  versionId: string,
+  mode: 'inline' | 'download' = 'download',
+): string {
+  return `${API_BASE}/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}/download?mode=${mode}`;
+}
+
 export function uploadWorkspaceFile(
   workspaceId: string,
   file: File,
@@ -1184,4 +1245,3 @@ export function moveWorkspaceFolder(workspaceId: string, source: string, destina
 export function getWorkspaceFileDownloadUrl(workspaceId: string, fileId: string, mode: 'inline' | 'download' = 'download'): string {
   return `${API_BASE}/workspaces/${encodeURIComponent(workspaceId)}/files/download?file_id=${encodeURIComponent(fileId)}&mode=${mode}`;
 }
-
