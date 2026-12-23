@@ -1,4 +1,19 @@
-import { Box, Button, Chip, IconButton, LinearProgress, Paper, Typography } from '@mui/material';
+import { useState } from 'react';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  LinearProgress,
+  Paper,
+  Typography,
+} from '@mui/material';
 import { CheckCircle, Clock3, LoaderCircle, RotateCcw, Trash2, X, XCircle } from 'lucide-react';
 import { useUploadManager, type UploadItem, type UploadStatus, type UploadTarget } from '@/hooks/useUploadManager';
 import { formatBytes } from '@/lib/utils';
@@ -74,9 +89,20 @@ export default function UploadsPanel({ compact = false }: { compact?: boolean })
     cancelAllUploads,
     retryUpload,
     retryFailedUploads,
+    deleteOldestVersionAndRetry,
     removeUpload,
     clearCompleted,
   } = useUploadManager();
+  const [recoveryTarget, setRecoveryTarget] = useState<UploadItem | null>(null);
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
+
+  const confirmRecovery = async () => {
+    if (!recoveryTarget) return;
+    setRecoveryBusy(true);
+    const succeeded = await deleteOldestVersionAndRetry(recoveryTarget.id);
+    setRecoveryBusy(false);
+    if (succeeded) setRecoveryTarget(null);
+  };
 
   if (uploads.length === 0) {
     return (
@@ -156,6 +182,19 @@ export default function UploadsPanel({ compact = false }: { compact?: boolean })
                       {item.error}
                     </Typography>
                   )}
+                  {item.quotaRecovery && (
+                    <Alert
+                      severity="warning"
+                      sx={{ mt: 1, alignItems: 'center' }}
+                      action={(
+                        <Button color="inherit" size="small" onClick={() => setRecoveryTarget(item)}>
+                          Review limit
+                        </Button>
+                      )}
+                    >
+                      Storage is full. {formatBytes(item.quotaRecovery.remaining_bytes)} available before this version.
+                    </Alert>
+                  )}
                 </Box>
                 <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }}>
                   {canRetry && (
@@ -179,6 +218,62 @@ export default function UploadsPanel({ compact = false }: { compact?: boolean })
           );
         })}
       </Box>
+
+      <Dialog
+        open={Boolean(recoveryTarget)}
+        onClose={() => !recoveryBusy && setRecoveryTarget(null)}
+        maxWidth="sm"
+        fullWidth
+        aria-labelledby="storage-limit-title"
+      >
+        <DialogTitle id="storage-limit-title">Storage limit reached</DialogTitle>
+        <DialogContent>
+          {recoveryTarget?.quotaRecovery && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Typography variant="body2">
+                Uploading <strong>{recoveryTarget.fileName}</strong> needs{' '}
+                {formatBytes(recoveryTarget.quotaRecovery.incoming_bytes)}.
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Current files: {formatBytes(recoveryTarget.quotaRecovery.current_bytes)}. History:{' '}
+                {formatBytes(recoveryTarget.quotaRecovery.history_bytes)}. Total:{' '}
+                {formatBytes(recoveryTarget.quotaRecovery.total_bytes)} of{' '}
+                {formatBytes(recoveryTarget.quotaRecovery.max_bytes)}. Remaining:{' '}
+                {formatBytes(recoveryTarget.quotaRecovery.remaining_bytes)}.
+              </Typography>
+              {recoveryTarget.quotaRecovery.candidate ? (
+                <Alert severity="error">
+                  Delete version v{recoveryTarget.quotaRecovery.candidate.version_number} of{' '}
+                  <strong>{recoveryTarget.quotaRecovery.candidate.file_name}</strong>{' '}
+                  ({formatBytes(recoveryTarget.quotaRecovery.candidate.size)}) to free space and retry. This deletion
+                  is permanent.
+                </Alert>
+              ) : (
+                <Alert severity="info">
+                  No non-current version is available to remove. Delete files or versions elsewhere, then retry this
+                  upload.
+                </Alert>
+              )}
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button autoFocus onClick={() => setRecoveryTarget(null)} disabled={recoveryBusy}>
+            Cancel
+          </Button>
+          {recoveryTarget?.quotaRecovery?.candidate && (
+            <Button
+              color="error"
+              variant="contained"
+              onClick={() => void confirmRecovery()}
+              disabled={recoveryBusy}
+              startIcon={recoveryBusy ? <CircularProgress size={14} color="inherit" /> : <Trash2 size={14} />}
+            >
+              {recoveryBusy ? 'Deleting and retrying…' : 'Delete oldest version and retry'}
+            </Button>
+          )}
+        </DialogActions>
+      </Dialog>
     </Paper>
   );
 }

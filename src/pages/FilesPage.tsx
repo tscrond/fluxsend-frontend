@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   getFilesTree, deleteFile, deleteFilesBatch, deleteFolder, moveFile, moveFolder,
   getPrivateDownloadToken, getPrivateDownloadUrl,
+  getPersonalFileVersions, getPersonalFileVersionDownloadUrl,
+  restorePersonalFileVersion,
   getUserBucket,
   type TreeEntry, type TreeResponse, type ObjectMetadata,
 } from '@/api';
@@ -10,6 +12,7 @@ import { useToast } from '@/hooks/useToast';
 import { formatBytes, getFileIcon } from '@/lib/utils';
 import ShareModal from '@/components/ShareModal';
 import FilePreviewDrawer from '@/components/FilePreviewDrawer';
+import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
 import {
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
   Paper, Typography, TextField, InputAdornment, IconButton, Menu, MenuItem,
@@ -20,7 +23,7 @@ import {
 import {
   Download, Trash2, Share2, Search, FileQuestion, MoreVertical,
   Folder, FolderOpen, MoveRight, AlertTriangle, X,
-  Eye, RefreshCw,
+  Eye, History, RefreshCw,
 } from 'lucide-react';
 
 // ObjectMetadata-compatible shim so ShareModal / NoteModal still work
@@ -96,6 +99,7 @@ export default function FilesPage() {
   const [menuFolder, setMenuFolder] = useState<string | null>(null);
   const [shareTarget, setShareTarget] = useState<FileLike[] | null>(null);
   const [previewFile, setPreviewFile] = useState<TreeEntry | null>(null);
+  const [historyFile, setHistoryFile] = useState<TreeEntry | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState<string | null>(null);
   const [folderDeleting, setFolderDeleting] = useState(false);
@@ -536,6 +540,13 @@ export default function FilesPage() {
           <ListItemIcon><Download size={16} /></ListItemIcon>
           <ListItemText>Download</ListItemText>
         </MenuItem>
+        <MenuItem
+          disabled={menuFile?.id == null}
+          onClick={() => { setMenuAnchor(null); if (menuFile?.id != null) setHistoryFile(menuFile); setMenuFile(null); }}
+        >
+          <ListItemIcon><History size={16} /></ListItemIcon>
+          <ListItemText>Version history</ListItemText>
+        </MenuItem>
         <MenuItem onClick={() => { setMenuAnchor(null); if (menuFile) setShareTarget([treeEntryToFileLike(menuFile)]); setMenuFile(null); }}>
           <ListItemIcon><Share2 size={16} /></ListItemIcon>
           <ListItemText>Share</ListItemText>
@@ -758,6 +769,20 @@ export default function FilesPage() {
         file={previewFile}
         onClose={() => setPreviewFile(null)}
       />
+      {historyFile?.id != null && (
+        <FileVersionHistoryDialog
+          open
+          fileName={historyFile.name}
+          loadPage={(cursor) => getPersonalFileVersions(historyFile.id!, cursor)}
+          downloadUrl={(versionId, mode) => getPersonalFileVersionDownloadUrl(historyFile.id!, versionId, mode)}
+          restoreVersion={(version, expectedCurrentVersionId) => (
+            restorePersonalFileVersion(historyFile.id!, version.id, expectedCurrentVersionId)
+              .then(() => undefined)
+          )}
+          onRestored={() => void fetchTree(currentPath)}
+          onClose={() => setHistoryFile(null)}
+        />
+      )}
     </div>
   );
 }

@@ -1,5 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { UploadCancelledError, uploadFile, uploadWorkspaceFile, type UploadFileOptions } from '@/api';
+import {
+  ApiError,
+  UploadCancelledError,
+  deletePersonalFileVersion,
+  deleteWorkspaceFileVersion,
+  uploadFile,
+  uploadWorkspaceFile,
+  type StorageQuotaErrorDetails,
+  type UploadFileOptions,
+} from '@/api';
 import { useToast } from '@/hooks/useToast';
 import { emitDataRefresh } from '@/lib/dataRefresh';
 
@@ -32,6 +41,7 @@ export interface UploadItem {
   status: UploadStatus;
   progress: number;
   error?: string;
+  quotaRecovery?: StorageQuotaErrorDetails;
   createdAt: number;
   updatedAt: number;
 }
@@ -54,6 +64,7 @@ interface UploadManagerContextValue {
   cancelAllUploads: () => void;
   retryUpload: (id: number) => void;
   retryFailedUploads: () => void;
+  deleteOldestVersionAndRetry: (id: number) => Promise<boolean>;
   removeUpload: (id: number) => void;
   clearCompleted: () => void;
   openDrawer: () => void;
@@ -67,6 +78,20 @@ let nextUploadId = 0;
 function normalizeUploadError(error: unknown): string {
   if (error instanceof Error && error.message.trim() !== '') return error.message;
   return 'Upload failed';
+}
+
+function parseStorageQuotaError(error: unknown): StorageQuotaErrorDetails | null {
+  if (!(error instanceof ApiError) || error.status !== 429) return null;
+  try {
+    const body = JSON.parse(error.body) as {
+      msg?: string;
+      response?: StorageQuotaErrorDetails;
+    };
+    if (body.msg !== 'storage_quota_exceeded' || !body.response) return null;
+    return body.response;
+  } catch {
+    return null;
+  }
 }
 
 export function UploadManagerProvider({ children }: { children: ReactNode }) {
@@ -149,7 +174,7 @@ export function UploadManagerProvider({ children }: { children: ReactNode }) {
         await uploadWorkspaceFile(current.target.workspaceId, current.file, current.target.folder, options);
       }
 
-      updateUpload(id, () => ({ status: 'success', progress: 100, error: undefined }));
+      updateUpload(id, () => ({ status: 'success', progress: 100, error: undefined, quotaRecovery: undefined }));
       emitSuccessRefresh(current.target);
     } catch (error) {
       if (error instanceof UploadCancelledError) {
@@ -158,9 +183,13 @@ export function UploadManagerProvider({ children }: { children: ReactNode }) {
           error: undefined,
         }));
       } else {
+        const quotaRecovery = parseStorageQuotaError(error);
         updateUpload(id, () => ({
           status: 'error',
-          error: normalizeUploadError(error),
+          error: quotaRecovery
+            ? 'Storage limit reached. Review the oldest version before retrying.'
+            : normalizeUploadError(error),
+          quotaRecovery: quotaRecovery ?? undefined,
         }));
       }
     } finally {
@@ -248,6 +277,7 @@ export function UploadManagerProvider({ children }: { children: ReactNode }) {
         status: 'queued',
         progress: 0,
         error: undefined,
+        quotaRecovery: undefined,
       };
     });
   }, [updateUpload]);
@@ -260,10 +290,51 @@ export function UploadManagerProvider({ children }: { children: ReactNode }) {
         status: 'queued',
         progress: 0,
         error: undefined,
+        quotaRecovery: undefined,
         updatedAt: Date.now(),
       };
     }));
   }, []);
+
+  const deleteOldestVersionAndRetry = useCallback(async (id: number) => {
+    const item = uploadsRef.current.find((entry) => entry.id === id);
+    const candidate = item?.quotaRecovery?.candidate;
+    if (!item || !candidate) return false;
+
+    try {
+      if (item.target.kind === 'personal') {
+        const fileId = Number(candidate.file_id);
+        if (!Number.isSafeInteger(fileId) || fileId <= 0) {
+          throw new Error('Invalid candidate file ID');
+        }
+        await deletePersonalFileVersion(fileId, candidate.version_id);
+        emitDataRefresh({ personalFiles: true, analytics: true });
+      } else {
+        await deleteWorkspaceFileVersion(item.target.workspaceId, candidate.file_id, candidate.version_id);
+        emitDataRefresh({
+          analytics: true,
+          workspaceId: item.target.workspaceId,
+          workspaceFiles: true,
+          workspaceQuota: true,
+        });
+      }
+      updateUpload(id, () => ({
+        status: 'queued',
+        progress: 0,
+        error: undefined,
+        quotaRecovery: undefined,
+      }));
+      toast('info', `Deleted v${candidate.version_number}; retrying ${item.fileName}`);
+      return true;
+    } catch (error) {
+      updateUpload(id, () => ({
+        status: 'error',
+        error: normalizeUploadError(error),
+      }));
+      toast('error', 'The old version could not be deleted');
+      return false;
+    }
+  }, [toast, updateUpload]);
 
   const removeUpload = useCallback((id: number) => {
     const item = uploadsRef.current.find((entry) => entry.id === id);
@@ -293,12 +364,13 @@ export function UploadManagerProvider({ children }: { children: ReactNode }) {
       cancelAllUploads,
       retryUpload,
       retryFailedUploads,
+      deleteOldestVersionAndRetry,
       removeUpload,
       clearCompleted,
       openDrawer: () => setDrawerOpen(true),
       closeDrawer: () => setDrawerOpen(false),
     };
-  }, [uploads, drawerOpen, enqueueUploads, cancelUpload, cancelAllUploads, retryUpload, retryFailedUploads, removeUpload, clearCompleted]);
+  }, [uploads, drawerOpen, enqueueUploads, cancelUpload, cancelAllUploads, retryUpload, retryFailedUploads, deleteOldestVersionAndRetry, removeUpload, clearCompleted]);
 
   return (
     <UploadManagerContext value={value}>

@@ -7,11 +7,15 @@ import {
   moveWorkspaceFile,
   moveWorkspaceFolder,
   getWorkspaceFileDownloadUrl,
+  getWorkspaceFileVersions,
+  getWorkspaceFileVersionDownloadUrl,
+  restoreWorkspaceFileVersion,
   type WorkspaceFileEntry,
   type WorkspaceFolderEntry,
   type WorkspaceFilesTree,
 } from '@/api';
 import WorkspaceFilePreviewDrawer from '@/components/WorkspaceFilePreviewDrawer';
+import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
 import { useUploadManager } from '@/hooks/useUploadManager';
 import { onDataRefresh } from '@/lib/dataRefresh';
 import { useToast } from '@/hooks/useToast';
@@ -26,7 +30,7 @@ import {
 import {
   Download, Trash2, Search, FileQuestion, MoreVertical,
   Folder, FolderOpen, MoveRight, AlertTriangle, X, Eye,
-  Upload, FolderPlus, RefreshCw,
+  Upload, FolderPlus, RefreshCw, History,
 } from 'lucide-react';
 import type { } from 'react'; // keep React in scope
 
@@ -78,6 +82,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
   // Preview drawer
   const [previewFile, setPreviewFile] = useState<WorkspaceFileEntry | null>(null);
   const [previewDrawerOpen, setPreviewDrawerOpen] = useState(false);
+  const [historyFile, setHistoryFile] = useState<WorkspaceFileEntry | null>(null);
 
   const { toast } = useToast();
   const { enqueueUploads, openDrawer } = useUploadManager();
@@ -519,6 +524,10 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
           <ListItemIcon><Download size={16} /></ListItemIcon>
           <ListItemText>Download</ListItemText>
         </MenuItem>
+        <MenuItem onClick={() => { setMenuAnchor(null); if (menuFile) setHistoryFile(menuFile); setMenuFile(null); }}>
+          <ListItemIcon><History size={16} /></ListItemIcon>
+          <ListItemText>Version history</ListItemText>
+        </MenuItem>
         {writeAllowed && (
           <MenuItem onClick={() => { if (menuFile) openMoveDialog({ path: currentPath, isFolder: false, fileId: menuFile.id }); }}>
             <ListItemIcon><MoveRight size={16} /></ListItemIcon>
@@ -677,6 +686,20 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
         workspaceId={workspaceId}
         onClose={() => { setPreviewDrawerOpen(false); setPreviewFile(null); }}
       />
+      {historyFile && (
+        <FileVersionHistoryDialog
+          open
+          fileName={historyFile.name}
+          loadPage={(cursor) => getWorkspaceFileVersions(workspaceId, historyFile.id, cursor)}
+          downloadUrl={(versionId, mode) => getWorkspaceFileVersionDownloadUrl(workspaceId, historyFile.id, versionId, mode)}
+          restoreVersion={(version, expectedCurrentVersionId) => (
+            restoreWorkspaceFileVersion(workspaceId, historyFile.id, version.id, expectedCurrentVersionId)
+              .then(() => undefined)
+          )}
+          onRestored={() => void fetchTree(currentPath)}
+          onClose={() => setHistoryFile(null)}
+        />
+      )}
 
       {/* Batch selection floating toolbar */}
       {selectedFiles.size > 0 && writeAllowed && (
