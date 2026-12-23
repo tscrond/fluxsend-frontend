@@ -889,6 +889,25 @@ export function getPersonalFileVersionDownloadUrl(
   return `${API_BASE}/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}/download?mode=${mode}`;
 }
 
+export function restorePersonalFileVersion(
+  fileId: number,
+  versionId: string,
+  expectedCurrentVersionId?: string,
+): Promise<FileVersion> {
+  return request<FileVersion>(
+    `/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}/restore`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(
+        expectedCurrentVersionId
+          ? { expected_current_version_id: expectedCurrentVersionId }
+          : {},
+      ),
+    },
+  );
+}
+
 export function getFilesTree(path?: string): Promise<TreeResponse> {
   const qs = path ? `?path=${encodeURIComponent(path)}` : '';
   return request<TreeResponse>(`/files/tree${qs}`);
@@ -1195,6 +1214,26 @@ export function getWorkspaceFileVersionDownloadUrl(
   mode: 'inline' | 'download' = 'download',
 ): string {
   return `${API_BASE}/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}/download?mode=${mode}`;
+}
+
+export function restoreWorkspaceFileVersion(
+  workspaceId: string,
+  fileId: string,
+  versionId: string,
+  expectedCurrentVersionId?: string,
+): Promise<FileVersion> {
+  return request<FileVersion>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}/restore`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(
+        expectedCurrentVersionId
+          ? { expected_current_version_id: expectedCurrentVersionId }
+          : {},
+      ),
+    },
+  );
 }
 
 export function uploadWorkspaceFile(
