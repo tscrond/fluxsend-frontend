@@ -871,6 +871,24 @@ export interface FileVersionPage {
   next_cursor?: string;
 }
 
+export interface VersionDeletionCandidate {
+  version_id: string;
+  file_id: string;
+  file_name: string;
+  version_number: number;
+  size: number;
+}
+
+export interface StorageQuotaErrorDetails {
+  current_bytes: number;
+  history_bytes: number;
+  total_bytes: number;
+  incoming_bytes: number;
+  max_bytes: number;
+  remaining_bytes: number;
+  candidate?: VersionDeletionCandidate;
+}
+
 export function getPersonalFileVersions(
   fileId: number,
   cursor?: string,
@@ -889,6 +907,12 @@ export function getPersonalFileVersionDownloadUrl(
   return `${API_BASE}/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}/download?mode=${mode}`;
 }
 
+<<<<<<< HEAD
+export function deletePersonalFileVersion(fileId: number, versionId: string): Promise<{ version_id: string }> {
+  return request<{ version_id: string }>(
+    `/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}`,
+    { method: 'DELETE' },
+=======
 export function restorePersonalFileVersion(
   fileId: number,
   versionId: string,
@@ -905,6 +929,7 @@ export function restorePersonalFileVersion(
           : {},
       ),
     },
+>>>>>>> origin/feat/bob-190-version-history-ui
   );
 }
 
@@ -1216,6 +1241,16 @@ export function getWorkspaceFileVersionDownloadUrl(
   return `${API_BASE}/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}/download?mode=${mode}`;
 }
 
+<<<<<<< HEAD
+export function deleteWorkspaceFileVersion(
+  workspaceId: string,
+  fileId: string,
+  versionId: string,
+): Promise<{ version_id: string }> {
+  return request<{ version_id: string }>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}`,
+    { method: 'DELETE' },
+=======
 export function restoreWorkspaceFileVersion(
   workspaceId: string,
   fileId: string,
@@ -1233,6 +1268,7 @@ export function restoreWorkspaceFileVersion(
           : {},
       ),
     },
+>>>>>>> origin/feat/bob-190-version-history-ui
   );
 }
 
