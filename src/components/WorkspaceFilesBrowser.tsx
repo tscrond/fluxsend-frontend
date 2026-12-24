@@ -692,22 +692,26 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
           fileName={historyFile.name}
           loadPage={(cursor) => getWorkspaceFileVersions(workspaceId, historyFile.id, cursor)}
           downloadUrl={(versionId, mode) => getWorkspaceFileVersionDownloadUrl(workspaceId, historyFile.id, versionId, mode)}
-          restoreVersion={(version, expectedCurrentVersionId) => (
-            restoreWorkspaceFileVersion(workspaceId, historyFile.id, version.id, expectedCurrentVersionId)
-              .then(() => undefined)
-          )}
-          deleteQuotaCandidate={(candidate) => deleteWorkspaceFileVersion(
-            workspaceId,
-            candidate.file_id,
-            candidate.version_id,
-          ).then(() => {
-            emitDataRefresh({
-              analytics: true,
-              workspaceId,
-              workspaceFiles: true,
-              workspaceQuota: true,
-            });
-          })}
+          restoreVersion={writeAllowed
+            ? (version, expectedCurrentVersionId) => (
+                restoreWorkspaceFileVersion(workspaceId, historyFile.id, version.id, expectedCurrentVersionId)
+                  .then(() => undefined)
+              )
+            : undefined}
+          deleteQuotaCandidate={writeAllowed
+            ? (candidate) => deleteWorkspaceFileVersion(
+                workspaceId,
+                candidate.file_id,
+                candidate.version_id,
+              ).then(() => {
+                emitDataRefresh({
+                  analytics: true,
+                  workspaceId,
+                  workspaceFiles: true,
+                  workspaceQuota: true,
+                });
+              })
+            : undefined}
           onRestored={() => void fetchTree(currentPath)}
           onClose={() => setHistoryFile(null)}
         />
