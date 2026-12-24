@@ -3,11 +3,11 @@ import {
   getFilesTree, deleteFile, deleteFilesBatch, deleteFolder, moveFile, moveFolder,
   getPrivateDownloadToken, getPrivateDownloadUrl,
   getPersonalFileVersions, getPersonalFileVersionDownloadUrl,
-  restorePersonalFileVersion,
+  deletePersonalFileVersion, restorePersonalFileVersion,
   getUserBucket,
   type TreeEntry, type TreeResponse, type ObjectMetadata,
 } from '@/api';
-import { onDataRefresh } from '@/lib/dataRefresh';
+import { emitDataRefresh, onDataRefresh } from '@/lib/dataRefresh';
 import { useToast } from '@/hooks/useToast';
 import { formatBytes, getFileIcon } from '@/lib/utils';
 import ShareModal from '@/components/ShareModal';
@@ -779,6 +779,10 @@ export default function FilesPage() {
             restorePersonalFileVersion(historyFile.id!, version.id, expectedCurrentVersionId)
               .then(() => undefined)
           )}
+          deleteQuotaCandidate={(candidate) => deletePersonalFileVersion(Number(candidate.file_id), candidate.version_id)
+            .then(() => {
+              emitDataRefresh({ personalFiles: true, analytics: true });
+            })}
           onRestored={() => void fetchTree(currentPath)}
           onClose={() => setHistoryFile(null)}
         />

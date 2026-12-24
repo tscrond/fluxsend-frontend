@@ -889,6 +889,20 @@ export interface StorageQuotaErrorDetails {
   candidate?: VersionDeletionCandidate;
 }
 
+export function getStorageQuotaError(error: unknown): StorageQuotaErrorDetails | null {
+  if (!(error instanceof ApiError) || error.status !== 429) return null;
+  try {
+    const body = JSON.parse(error.body) as {
+      msg?: string;
+      response?: StorageQuotaErrorDetails;
+    };
+    if (body.msg !== 'storage_quota_exceeded' || !body.response) return null;
+    return body.response;
+  } catch {
+    return null;
+  }
+}
+
 export function getPersonalFileVersions(
   fileId: number,
   cursor?: string,
@@ -907,6 +921,13 @@ export function getPersonalFileVersionDownloadUrl(
   return `${API_BASE}/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}/download?mode=${mode}`;
 }
 
+export function deletePersonalFileVersion(fileId: number, versionId: string): Promise<{ version_id: string }> {
+  return request<{ version_id: string }>(
+    `/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}`,
+    { method: 'DELETE' },
+  );
+}
+
 export function restorePersonalFileVersion(
   fileId: number,
   versionId: string,
@@ -923,13 +944,6 @@ export function restorePersonalFileVersion(
           : {},
       ),
     },
-  );
-}
-
-export function deletePersonalFileVersion(fileId: number, versionId: string): Promise<{ version_id: string }> {
-  return request<{ version_id: string }>(
-    `/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}`,
-    { method: 'DELETE' },
   );
 }
 
@@ -1241,6 +1255,17 @@ export function getWorkspaceFileVersionDownloadUrl(
   return `${API_BASE}/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}/download?mode=${mode}`;
 }
 
+export function deleteWorkspaceFileVersion(
+  workspaceId: string,
+  fileId: string,
+  versionId: string,
+): Promise<{ version_id: string }> {
+  return request<{ version_id: string }>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}`,
+    { method: 'DELETE' },
+  );
+}
+
 export function restoreWorkspaceFileVersion(
   workspaceId: string,
   fileId: string,
@@ -1258,17 +1283,6 @@ export function restoreWorkspaceFileVersion(
           : {},
       ),
     },
-  );
-}
-
-export function deleteWorkspaceFileVersion(
-  workspaceId: string,
-  fileId: string,
-  versionId: string,
-): Promise<{ version_id: string }> {
-  return request<{ version_id: string }>(
-    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}`,
-    { method: 'DELETE' },
   );
 }
 

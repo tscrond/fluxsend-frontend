@@ -9,7 +9,7 @@ import {
   getWorkspaceFileDownloadUrl,
   getWorkspaceFileVersions,
   getWorkspaceFileVersionDownloadUrl,
-  restoreWorkspaceFileVersion,
+  deleteWorkspaceFileVersion, restoreWorkspaceFileVersion,
   type WorkspaceFileEntry,
   type WorkspaceFolderEntry,
   type WorkspaceFilesTree,
@@ -17,7 +17,7 @@ import {
 import WorkspaceFilePreviewDrawer from '@/components/WorkspaceFilePreviewDrawer';
 import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
 import { useUploadManager } from '@/hooks/useUploadManager';
-import { onDataRefresh } from '@/lib/dataRefresh';
+import { emitDataRefresh, onDataRefresh } from '@/lib/dataRefresh';
 import { useToast } from '@/hooks/useToast';
 import { formatBytes, getFileIcon } from '@/lib/utils';
 import {
@@ -692,10 +692,26 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
           fileName={historyFile.name}
           loadPage={(cursor) => getWorkspaceFileVersions(workspaceId, historyFile.id, cursor)}
           downloadUrl={(versionId, mode) => getWorkspaceFileVersionDownloadUrl(workspaceId, historyFile.id, versionId, mode)}
-          restoreVersion={(version, expectedCurrentVersionId) => (
-            restoreWorkspaceFileVersion(workspaceId, historyFile.id, version.id, expectedCurrentVersionId)
-              .then(() => undefined)
-          )}
+          restoreVersion={writeAllowed
+            ? (version, expectedCurrentVersionId) => (
+                restoreWorkspaceFileVersion(workspaceId, historyFile.id, version.id, expectedCurrentVersionId)
+                  .then(() => undefined)
+              )
+            : undefined}
+          deleteQuotaCandidate={writeAllowed
+            ? (candidate) => deleteWorkspaceFileVersion(
+                workspaceId,
+                candidate.file_id,
+                candidate.version_id,
+              ).then(() => {
+                emitDataRefresh({
+                  analytics: true,
+                  workspaceId,
+                  workspaceFiles: true,
+                  workspaceQuota: true,
+                });
+              })
+            : undefined}
           onRestored={() => void fetchTree(currentPath)}
           onClose={() => setHistoryFile(null)}
         />

@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ApiError,
   UploadCancelledError,
   deletePersonalFileVersion,
   deleteWorkspaceFileVersion,
+  getStorageQuotaError,
   uploadFile,
   uploadWorkspaceFile,
   type StorageQuotaErrorDetails,
@@ -78,20 +78,6 @@ let nextUploadId = 0;
 function normalizeUploadError(error: unknown): string {
   if (error instanceof Error && error.message.trim() !== '') return error.message;
   return 'Upload failed';
-}
-
-function parseStorageQuotaError(error: unknown): StorageQuotaErrorDetails | null {
-  if (!(error instanceof ApiError) || error.status !== 429) return null;
-  try {
-    const body = JSON.parse(error.body) as {
-      msg?: string;
-      response?: StorageQuotaErrorDetails;
-    };
-    if (body.msg !== 'storage_quota_exceeded' || !body.response) return null;
-    return body.response;
-  } catch {
-    return null;
-  }
 }
 
 export function UploadManagerProvider({ children }: { children: ReactNode }) {
@@ -183,7 +169,7 @@ export function UploadManagerProvider({ children }: { children: ReactNode }) {
           error: undefined,
         }));
       } else {
-        const quotaRecovery = parseStorageQuotaError(error);
+        const quotaRecovery = getStorageQuotaError(error);
         updateUpload(id, () => ({
           status: 'error',
           error: quotaRecovery
