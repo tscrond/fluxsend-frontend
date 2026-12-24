@@ -889,6 +889,20 @@ export interface StorageQuotaErrorDetails {
   candidate?: VersionDeletionCandidate;
 }
 
+export function getStorageQuotaError(error: unknown): StorageQuotaErrorDetails | null {
+  if (!(error instanceof ApiError) || error.status !== 429) return null;
+  try {
+    const body = JSON.parse(error.body) as {
+      msg?: string;
+      response?: StorageQuotaErrorDetails;
+    };
+    if (body.msg !== 'storage_quota_exceeded' || !body.response) return null;
+    return body.response;
+  } catch {
+    return null;
+  }
+}
+
 export function getPersonalFileVersions(
   fileId: number,
   cursor?: string,
@@ -911,6 +925,25 @@ export function deletePersonalFileVersion(fileId: number, versionId: string): Pr
   return request<{ version_id: string }>(
     `/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}`,
     { method: 'DELETE' },
+  );
+}
+
+export function restorePersonalFileVersion(
+  fileId: number,
+  versionId: string,
+  expectedCurrentVersionId?: string,
+): Promise<FileVersion> {
+  return request<FileVersion>(
+    `/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}/restore`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(
+        expectedCurrentVersionId
+          ? { expected_current_version_id: expectedCurrentVersionId }
+          : {},
+      ),
+    },
   );
 }
 
@@ -1230,6 +1263,26 @@ export function deleteWorkspaceFileVersion(
   return request<{ version_id: string }>(
     `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}`,
     { method: 'DELETE' },
+  );
+}
+
+export function restoreWorkspaceFileVersion(
+  workspaceId: string,
+  fileId: string,
+  versionId: string,
+  expectedCurrentVersionId?: string,
+): Promise<FileVersion> {
+  return request<FileVersion>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}/restore`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(
+        expectedCurrentVersionId
+          ? { expected_current_version_id: expectedCurrentVersionId }
+          : {},
+      ),
+    },
   );
 }
 

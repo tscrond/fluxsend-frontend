@@ -16,8 +16,15 @@ import {
   ListItemText,
   Typography,
 } from '@mui/material';
-import { Download, History, RefreshCw, X } from 'lucide-react';
-import type { FileVersion, FileVersionPage } from '@/api';
+import { Download, History, RefreshCw, RotateCcw, X } from 'lucide-react';
+import {
+  ApiError,
+  getStorageQuotaError,
+  type FileVersion,
+  type FileVersionPage,
+  type StorageQuotaErrorDetails,
+  type VersionDeletionCandidate,
+} from '@/api';
 import { formatBytes } from '@/lib/utils';
 
 interface Props {
@@ -25,6 +32,9 @@ interface Props {
   fileName: string;
   loadPage: (cursor?: string) => Promise<FileVersionPage>;
   downloadUrl: (versionId: string, mode: 'inline' | 'download') => string;
+  restoreVersion?: (version: FileVersion, expectedCurrentVersionId?: string) => Promise<void>;
+  deleteQuotaCandidate?: (candidate: VersionDeletionCandidate) => Promise<void>;
+  onRestored?: () => void;
   onClose: () => void;
 }
 
@@ -42,6 +52,9 @@ export default function FileVersionHistoryDialog({
   fileName,
   loadPage,
   downloadUrl,
+  restoreVersion,
+  deleteQuotaCandidate,
+  onRestored,
   onClose,
 }: Props) {
   const [versions, setVersions] = useState<FileVersion[]>([]);
@@ -49,6 +62,11 @@ export default function FileVersionHistoryDialog({
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [restoreTarget, setRestoreTarget] = useState<FileVersion | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+  const [restoreQuota, setRestoreQuota] = useState<StorageQuotaErrorDetails | null>(null);
+  const [quotaBusy, setQuotaBusy] = useState(false);
   const loadPageRef = useRef(loadPage);
 
   useEffect(() => {
@@ -93,8 +111,54 @@ export default function FileVersionHistoryDialog({
     }
   };
 
+  const confirmRestore = async () => {
+    if (!restoreTarget || !restoreVersion) return;
+    const currentVersion = versions.find((version) => version.is_current);
+    const retryRestore = async () => {
+      await restoreVersion(restoreTarget, currentVersion?.id);
+      setRestoreTarget(null);
+      setRestoreQuota(null);
+      await fetchFirstPage();
+      onRestored?.();
+    };
+    setRestoring(true);
+    setRestoreError(null);
+    try {
+      if (restoreQuota?.candidate) {
+        if (!deleteQuotaCandidate) {
+          throw new Error('Delete the oldest version from file history, then retry this restore.');
+        }
+        setQuotaBusy(true);
+        try {
+          await deleteQuotaCandidate(restoreQuota.candidate);
+        } catch (deleteError) {
+          if (deleteError instanceof ApiError && (deleteError.status === 404 || deleteError.status === 409)) {
+            await retryRestore();
+            return;
+          }
+          throw deleteError;
+        } finally {
+          setQuotaBusy(false);
+        }
+      }
+      await retryRestore();
+    } catch (err) {
+      const quota = getStorageQuotaError(err);
+      if (quota) {
+        setRestoreQuota(quota);
+        setRestoreError(null);
+      } else {
+        setRestoreError(err instanceof Error ? err.message : 'Failed to restore this version');
+      }
+    } finally {
+      setRestoring(false);
+      setQuotaBusy(false);
+    }
+  };
+
   return (
-    <Dialog
+    <>
+      <Dialog
       open={open}
       onClose={onClose}
       maxWidth="sm"
@@ -145,16 +209,31 @@ export default function FileVersionHistoryDialog({
               <div key={version.id}>
                 <ListItem
                   alignItems="flex-start"
-                  secondaryAction={(
-                    <IconButton
-                      component="a"
-                      href={downloadUrl(version.id, 'download')}
-                      aria-label={`Download version ${version.version_number}`}
-                      title={`Download v${version.version_number}`}
-                    >
-                      <Download size={18} />
-                    </IconButton>
-                  )}
+                    secondaryAction={(
+                      <Box className="flex items-center gap-0.5">
+                        {restoreVersion && !version.is_current && (
+                          <IconButton
+                            aria-label={`Restore version ${version.version_number}`}
+                            title={`Restore v${version.version_number}`}
+                            onClick={() => {
+                              setRestoreError(null);
+                              setRestoreQuota(null);
+                              setRestoreTarget(version);
+                            }}
+                          >
+                            <RotateCcw size={17} />
+                          </IconButton>
+                        )}
+                        <IconButton
+                          component="a"
+                          href={downloadUrl(version.id, 'download')}
+                          aria-label={`Download version ${version.version_number}`}
+                          title={`Download v${version.version_number}`}
+                        >
+                          <Download size={18} />
+                        </IconButton>
+                      </Box>
+                    )}
                 >
                   <ListItemText
                     primary={(
@@ -207,9 +286,66 @@ export default function FileVersionHistoryDialog({
           </List>
         )}
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Close</Button>
-      </DialogActions>
-    </Dialog>
+        <DialogActions>
+          <Button onClick={onClose}>Close</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(restoreTarget)}
+        onClose={() => !restoring && setRestoreTarget(null)}
+        maxWidth="xs"
+        fullWidth
+        aria-labelledby="restore-version-title"
+      >
+        <DialogTitle id="restore-version-title">Restore version v{restoreTarget?.version_number}</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            Restore creates a new current version and keeps all existing versions. It does not remove or renumber
+            history.
+          </Typography>
+          {restoreError && (
+            <Alert severity="error" className="mt-3">{restoreError}</Alert>
+          )}
+          {restoreQuota && (
+            <Alert severity={restoreQuota.candidate ? 'warning' : 'info'} className="mt-3">
+              {restoreQuota.candidate ? (
+                <>
+                  Storage is full: current files use {formatBytes(restoreQuota.current_bytes)}, history uses{' '}
+                  {formatBytes(restoreQuota.history_bytes)}, and the total is{' '}
+                  {formatBytes(restoreQuota.total_bytes)} of {formatBytes(restoreQuota.max_bytes)}. This restore needs{' '}
+                  {formatBytes(restoreQuota.incoming_bytes)} with {formatBytes(restoreQuota.remaining_bytes)} remaining.
+                  Delete version v
+                  {restoreQuota.candidate.version_number} of{' '}
+                  <strong>{restoreQuota.candidate.file_name}</strong>{' '}
+                  ({formatBytes(restoreQuota.candidate.size)}) and retry this restore. The deletion is permanent.
+                </>
+              ) : (
+                <>
+                  Storage is full ({formatBytes(restoreQuota.total_bytes)} of{' '}
+                  {formatBytes(restoreQuota.max_bytes)}), and no non-current version is available to remove. Free space
+                  elsewhere and retry this {formatBytes(restoreQuota.incoming_bytes)} restore.
+                </>
+              )}
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button autoFocus onClick={() => setRestoreTarget(null)} disabled={restoring}>Cancel</Button>
+          <Button
+            variant="contained"
+            onClick={() => void confirmRestore()}
+            disabled={restoring || !restoreVersion || (Boolean(restoreQuota) && !restoreQuota?.candidate)}
+            startIcon={(restoring || quotaBusy) ? <CircularProgress size={14} color="inherit" /> : <RotateCcw size={14} />}
+          >
+            {restoring || quotaBusy
+              ? 'Deleting and restoring…'
+              : restoreQuota?.candidate
+                ? 'Delete oldest version and restore'
+                : 'Restore as new version'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
   );
 }
