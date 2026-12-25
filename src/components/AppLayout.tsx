@@ -39,6 +39,7 @@ import {
   LayoutGrid,
   BarChart2,
   KeyRound,
+  History,
   X,
 } from 'lucide-react';
 import GlobalDragUpload from '@/components/GlobalDragUpload';
@@ -55,6 +56,7 @@ const personalNavItems = [
 
 const workspaceNavItems = [
   { to: '/workspaces', label: 'Workspaces', icon: LayoutGrid },
+  { to: '/versioning', label: 'Versioning', icon: History },
 ];
 
 const otherNavItems = [

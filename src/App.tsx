@@ -25,6 +25,7 @@ import WorkspaceCreatePage from '@/pages/WorkspaceCreatePage';
 import WorkspaceDetailPage from '@/pages/WorkspaceDetailPage';
 import AnalyticsPage from '@/pages/AnalyticsPage';
 import PrivateAPIKeysPage from '@/pages/PrivateAPIKeysPage';
+import VersioningPage from '@/pages/VersioningPage';
 
 // The landing page can be served by this app or by a separate static site.
 // Set VITE_LANDING_ENABLED=false to remove it from the app: "/" then goes
@@ -80,6 +81,7 @@ const router = createBrowserRouter([
           { path: 'workspaces', element: <WorkspacesPage /> },
           { path: 'workspaces/create', element: <WorkspaceCreatePage /> },
           { path: 'workspaces/:workspaceId', element: <WorkspaceDetailPage /> },
+          { path: 'versioning', element: <VersioningPage /> },
           { path: 'analytics', element: <AnalyticsPage /> },
         ],
       },

@@ -2,9 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   getFilesTree, deleteFile, deleteFilesBatch, deleteFolder, moveFile, moveFolder,
   getPrivateDownloadToken, getPrivateDownloadUrl,
-  getPersonalFileVersions, getPersonalFileVersionDownloadUrl, getPersonalFileVersionOperations,
+  getPersonalFileVersions, getPersonalFileVersionDownloadUrl,
   deletePersonalFileVersion, updatePersonalFileVersionComment, restorePersonalFileVersion,
-  getPersonalFileRetention, updatePersonalFileRetention,
   getUserBucket,
   type TreeEntry, type TreeResponse, type ObjectMetadata,
 } from '@/api';
@@ -87,6 +86,15 @@ function isTreeResponseLike(value: unknown): value is TreeResponse {
   const foldersOk = candidate.folders == null || Array.isArray(candidate.folders);
   const filesOk = candidate.files == null || Array.isArray(candidate.files);
   return typeof candidate.path === 'string' && foldersOk && filesOk;
+}
+
+function personalVersioningHref(fileId: number, folderPath: string): string {
+  const params = new URLSearchParams({
+    scope: 'personal',
+    file: String(fileId),
+  });
+  if (folderPath) params.set('folder', folderPath);
+  return `/versioning?${params.toString()}`;
 }
 
 type PendingDeleteAction =
@@ -852,11 +860,7 @@ export default function FilesPage() {
           open
           fileName={historyFile.name}
           loadPage={(cursor) => getPersonalFileVersions(historyFile.id!, cursor)}
-          loadOperations={(cursor) => getPersonalFileVersionOperations(historyFile.id!, cursor)}
-          loadRetention={() => getPersonalFileRetention(historyFile.id!)}
-          updateRetention={(versionRetentionSeconds) => (
-            updatePersonalFileRetention(historyFile.id!, versionRetentionSeconds)
-          )}
+          manageVersioningHref={personalVersioningHref(historyFile.id!, currentPath)}
           downloadUrl={(versionId, mode) => getPersonalFileVersionDownloadUrl(historyFile.id!, versionId, mode)}
           restoreVersion={(version, expectedCurrentVersionId) => (
             restorePersonalFileVersion(historyFile.id!, version.id, expectedCurrentVersionId)
