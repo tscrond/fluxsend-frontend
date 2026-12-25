@@ -38,6 +38,8 @@ describe.each<ThemeMode>(['light', 'dark'])('application theme %s', (mode) => {
 it('keeps product motion brief and consistent', () => {
   expect(Object.values(motionTokens.duration).every((value) => Number.parseInt(value, 10) <= 400)).toBe(true);
   expect(motionTokens.duration.normal).toBe(`${motionDurations.normal * 1000}ms`);
+  expect(createAppTheme('light').transitions.duration.enteringScreen).toBe(220);
+  expect(createAppTheme('light').transitions.duration.leavingScreen).toBe(140);
   expect(motionTokens.easing.standard).toBe('cubic-bezier(0.32, 0.72, 0, 1)');
   expect(motionCurves.standard).toEqual([0.32, 0.72, 0, 1]);
 });

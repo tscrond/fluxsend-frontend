@@ -1,20 +1,10 @@
 import { alpha, createTheme } from '@mui/material/styles';
+import DialogMotionTransition from '@/components/DialogMotionTransition';
+import { cssEasing, motionCurves, motionDurations } from '@/motion';
 
 export type ThemeMode = 'light' | 'dark';
 
-export const motionDurations = {
-  fast: 0.14,
-  normal: 0.22,
-  moderate: 0.3,
-  slow: 0.38,
-} as const;
-
-export const motionCurves = {
-  standard: [0.32, 0.72, 0, 1] as [number, number, number, number],
-  exit: [0.3, 0, 1, 0.3] as [number, number, number, number],
-} as const;
-
-const cssEasing = (curve: readonly number[]) => `cubic-bezier(${curve.join(', ')})`;
+export { motionCurves, motionDurations } from '@/motion';
 
 export const motionTokens = {
   duration: {
@@ -127,6 +117,10 @@ export function createAppTheme(mode: ThemeMode) {
     },
     shape: { borderRadius: 8 },
     transitions: {
+      duration: {
+        enteringScreen: motionDurations.normal * 1000,
+        leavingScreen: motionDurations.fast * 1000,
+      },
       easing: {
         easeInOut: motionTokens.easing.standard,
         easeOut: motionTokens.easing.standard,
@@ -203,11 +197,15 @@ export function createAppTheme(mode: ThemeMode) {
         },
       },
       MuiDialog: {
+        defaultProps: {
+          slots: { transition: DialogMotionTransition },
+        },
         styleOverrides: {
           paper: {
             borderRadius: 16,
             border: `1px solid ${palette.border}`,
             backgroundImage: 'none',
+            animation: `dialog-surface-enter ${motionTokens.duration.normal} ${motionTokens.easing.standard} both`,
           },
         },
       },
