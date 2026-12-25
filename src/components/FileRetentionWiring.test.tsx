@@ -126,7 +126,7 @@ describe('file retention wiring', () => {
     mocks.getWorkspaceFileRetention.mockResolvedValue({});
     mocks.updateWorkspaceFileRetention.mockResolvedValue({});
     const { container } = render(
-      <WorkspaceFilesBrowser workspaceId="workspace-1" workspaceName="Team" role={role} />,
+      <WorkspaceFilesBrowser workspaceId="workspace-1" workspaceName="Team" role={role} canShare={false} />,
     );
 
     const props = await openVersionHistory(container, 'report.pdf');
@@ -156,7 +156,7 @@ describe('file retention wiring', () => {
       }],
     });
     const { container } = render(
-      <WorkspaceFilesBrowser workspaceId="workspace-1" workspaceName="Team" role={role} />,
+      <WorkspaceFilesBrowser workspaceId="workspace-1" workspaceName="Team" role={role} canShare={false} />,
     );
 
     const props = await openVersionHistory(container, 'report.pdf');
