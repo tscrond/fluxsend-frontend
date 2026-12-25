@@ -43,7 +43,7 @@ import {
 } from 'lucide-react';
 import GlobalDragUpload from '@/components/GlobalDragUpload';
 
-const DRAWER_WIDTH = 240;
+const DRAWER_WIDTH = 248;
 
 const personalNavItems = [
   { to: '/files', label: 'My Files', icon: FolderOpen },
@@ -126,14 +126,11 @@ export default function AppLayout() {
         <ListItemButton
           selected={isActive}
           sx={{
-            borderRadius: 1,
-            mb: 0.25,
-            pl: isActive ? 1.5 : 2,
-            borderLeft: isActive ? '3px solid' : '3px solid transparent',
-            borderColor: isActive ? 'primary.main' : 'transparent',
+            mb: 0.5,
+            px: 1.5,
             '&.Mui-selected': {
               bgcolor: 'action.selected',
-              color: 'primary.main',
+              color: mode === 'dark' ? 'primary.light' : 'primary.main',
               '&:hover': { bgcolor: 'action.selected' },
             },
           }}
@@ -157,7 +154,7 @@ export default function AppLayout() {
           </ListItemIcon>
           <ListItemText
             primary={item.label}
-            primaryTypographyProps={{ fontSize: '0.875rem', fontWeight: 700 }}
+            primaryTypographyProps={{ fontSize: '0.875rem', fontWeight: 600 }}
           />
         </ListItemButton>
       )}
@@ -165,16 +162,15 @@ export default function AppLayout() {
   );
 
   const drawerContent = (
-    <div className="flex flex-col h-full">
+    <nav aria-label="Application navigation" className="flex flex-col h-full">
       <div className="flex flex-row items-center px-4 pt-4 pb-3 gap-2">
-        <img src="/fs.png" alt="FluxSend logo" className="h-8 w-8" />
-        {/* <Typography sx={{ fontSize: '0.95rem', fontWeight: 800, color: 'text.primary', letterSpacing: '0.04em', fontFamily: 'monospace' }}>fluxsend</Typography> */}
+        <img src="/fs.png" alt="" width="32" height="32" className="h-8 w-8" />
         <Typography
+          component="div"
           variant="h6"
-          fontWeight={800}
-          sx={{ letterSpacing: '-0.02em' }}
+          sx={{ fontWeight: 700, letterSpacing: '-0.035em' }}
         >
-          FLUX<span style={{ color: '#6366f1' }}>SEND</span>
+          FLUX<Box component="span" sx={{ color: 'secondary.main' }}>SEND</Box>
         </Typography>
       </div>
       <Box className="flex-1 overflow-y-auto pb-2">
@@ -183,7 +179,7 @@ export default function AppLayout() {
           subheader={(
             <ListSubheader
               disableSticky
-              sx={{ bgcolor: 'transparent', color: 'text.secondary', lineHeight: 2.5, px: 2, fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}
+              sx={{ bgcolor: 'transparent', color: 'text.secondary', lineHeight: 2.5, px: 2, typography: 'overline' }}
             >
               Personal
             </ListSubheader>
@@ -196,7 +192,7 @@ export default function AppLayout() {
           subheader={(
             <ListSubheader
               disableSticky
-              sx={{ bgcolor: 'transparent', color: 'text.secondary', lineHeight: 2.5, px: 2, fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}
+              sx={{ bgcolor: 'transparent', color: 'text.secondary', lineHeight: 2.5, px: 2, typography: 'overline' }}
             >
               Workspace
             </ListSubheader>
@@ -209,7 +205,7 @@ export default function AppLayout() {
           subheader={(
             <ListSubheader
               disableSticky
-              sx={{ bgcolor: 'transparent', color: 'text.secondary', lineHeight: 2.5, px: 2, fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}
+              sx={{ bgcolor: 'transparent', color: 'text.secondary', lineHeight: 2.5, px: 2, typography: 'overline' }}
             >
               Other
             </ListSubheader>
@@ -225,13 +221,10 @@ export default function AppLayout() {
             <ListItemButton
               selected={isActive}
               sx={{
-                borderRadius: 1,
-                pl: isActive ? 1.5 : 2,
-                borderLeft: isActive ? '3px solid' : '3px solid transparent',
-                borderColor: isActive ? 'primary.main' : 'transparent',
+                px: 1.5,
                 '&.Mui-selected': {
                   bgcolor: 'action.selected',
-                  color: 'primary.main',
+                  color: mode === 'dark' ? 'primary.light' : 'primary.main',
                 },
               }}
             >
@@ -240,17 +233,29 @@ export default function AppLayout() {
               </ListItemIcon>
               <ListItemText
                 primary="Settings"
-                primaryTypographyProps={{ fontSize: '0.875rem', fontWeight: 700 }}
+                primaryTypographyProps={{ fontSize: '0.875rem', fontWeight: 600 }}
               />
             </ListItemButton>
           )}
         </NavLink>
       </List>
-    </div>
+    </nav>
   );
 
   return (
-    <div className="flex min-h-screen">
+    <>
+      <a
+        href="#main-content"
+        className="skip-link fixed left-3 top-3 z-[1400] inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-semibold transition-transform"
+        style={{
+          backgroundColor: 'var(--app-surface, #10161e)',
+          borderColor: 'var(--app-border, #30363d)',
+          color: 'var(--app-text, #e6edf3)',
+        }}
+      >
+        Skip to main content
+      </a>
+      <div className="flex min-h-screen">
       {/* Sidebar */}
       {isMobile ? (
         <Drawer
@@ -281,29 +286,34 @@ export default function AppLayout() {
           position="sticky"
           color="inherit"
           elevation={0}
-          sx={{ borderBottom: 1, borderColor: 'divider' }}
+          sx={{ borderBottom: 1, borderColor: 'divider', backdropFilter: 'blur(18px)' }}
         >
-          <Toolbar>
+          <Toolbar sx={{ minHeight: 64 }}>
             {isMobile && (
-              <IconButton edge="start" onClick={() => setMobileOpen(true)} sx={{ mr: 1 }}>
+              <IconButton edge="start" aria-label="Open navigation" onClick={() => setMobileOpen(true)} sx={{ mr: 1 }}>
                 <MenuIcon size={20} />
               </IconButton>
             )}
             <div className="flex-1" />
-            <IconButton onClick={openDrawer} size="small" sx={{ mr: 1 }}>
+            <IconButton aria-label="Open uploads" onClick={openDrawer} size="small" sx={{ mr: 0.5 }}>
               <Badge badgeContent={pendingCount} color={failedCount > 0 ? 'error' : 'primary'} max={99} invisible={pendingCount === 0}>
                 <Upload size={18} />
               </Badge>
             </IconButton>
-            <IconButton onClick={toggleMode} size="small" sx={{ mr: 1 }}>
+            <IconButton
+              aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={toggleMode}
+              size="small"
+              sx={{ mr: 0.5 }}
+            >
               {mode === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
             </IconButton>
-            <IconButton onClick={(e) => setAnchorEl(e.currentTarget)} size="small">
+            <IconButton aria-label="Open account menu" onClick={(e) => setAnchorEl(e.currentTarget)} size="small">
               <Avatar
                 src={user?.picture}
-                alt={user?.given_name}
+                alt=""
                 imgProps={{ referrerPolicy: 'no-referrer' }}
-                sx={{ width: 32, height: 32 }}
+                sx={{ width: 30, height: 30, fontSize: 13 }}
               >
                 {user?.given_name?.[0] ?? '?'}
               </Avatar>
@@ -317,8 +327,8 @@ export default function AppLayout() {
               slotProps={{ paper: { sx: { width: 240, mt: 1 } } }}
             >
               <Box className="px-4 py-3">
-                <Typography variant="subtitle2">{user?.name}</Typography>
-                <Typography variant="caption" color="text.secondary">{user?.email}</Typography>
+                <Typography variant="subtitle2" noWrap>{user?.name}</Typography>
+                <Typography variant="caption" color="text.secondary" noWrap>{user?.email}</Typography>
               </Box>
               <Divider />
               <MenuItem onClick={() => { setAnchorEl(null); logout(); }}>
@@ -335,11 +345,11 @@ export default function AppLayout() {
           onClose={closeDrawer}
           sx={{ '& .MuiDrawer-paper': { width: { xs: '100%', sm: 440 }, boxSizing: 'border-box' } }}
         >
-          <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-            <Box sx={{ p: 2.5, borderBottom: 1, borderColor: 'divider' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+            <Box sx={{ p: 3, borderBottom: 1, borderColor: 'divider' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
                 <Box>
-                  <Typography variant="h6" fontWeight={800}>Uploads</Typography>
+                  <Typography component="h2" variant="h5">Uploads</Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                     {activeCount > 0
                       ? `${activeCount} upload${activeCount !== 1 ? 's' : ''} running in the background`
@@ -359,7 +369,7 @@ export default function AppLayout() {
                   >
                     Open page
                   </Button>
-                  <IconButton size="small" onClick={closeDrawer}>
+                  <IconButton size="small" aria-label="Close uploads" onClick={closeDrawer}>
                     <X size={16} />
                   </IconButton>
                 </Box>
@@ -371,11 +381,14 @@ export default function AppLayout() {
           </Box>
         </Drawer>
 
-        <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 p-6 max-md:p-4">
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <GlobalDragUpload />
-          <Outlet />
+          <div key={location.pathname} className="page-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

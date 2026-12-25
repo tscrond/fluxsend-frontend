@@ -34,7 +34,7 @@ export default function UploadPage() {
   return (
     <div>
       <div className="mb-6">
-        <Typography variant="h5" fontWeight={700}>Uploads</Typography>
+        <Typography variant="h4" component="h1">Uploads</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           Queue personal uploads here and keep tracking every upload while you navigate the app.
         </Typography>
@@ -43,15 +43,15 @@ export default function UploadPage() {
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, mb: 3 }}>
         <Paper variant="outlined" sx={{ p: 2, minWidth: 160 }}>
           <Typography variant="caption" color="text.secondary">Active</Typography>
-          <Typography variant="h6" fontWeight={800}>{activeCount}</Typography>
+          <Typography variant="h5">{activeCount}</Typography>
         </Paper>
         <Paper variant="outlined" sx={{ p: 2, minWidth: 160 }}>
           <Typography variant="caption" color="text.secondary">Need attention</Typography>
-          <Typography variant="h6" fontWeight={800}>{failedCount}</Typography>
+          <Typography variant="h5">{failedCount}</Typography>
         </Paper>
         <Paper variant="outlined" sx={{ p: 2, minWidth: 160 }}>
           <Typography variant="caption" color="text.secondary">Completed this session</Typography>
-          <Typography variant="h6" fontWeight={800}>{completedCount}</Typography>
+          <Typography variant="h5">{completedCount}</Typography>
         </Paper>
       </Box>
 
@@ -68,12 +68,22 @@ export default function UploadPage() {
 
       <Paper
         variant="outlined"
-        className={`flex flex-col items-center py-16 px-6 text-center cursor-pointer transition-colors ${dragging ? 'border-indigo-500 bg-indigo-50' : 'border-dashed hover:border-indigo-500 hover:bg-indigo-50/50'}`}
-        sx={{ borderStyle: 'dashed', borderWidth: 2 }}
+        sx={{
+          p: { xs: 3, sm: 6 },
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          textAlign: 'center',
+          borderStyle: 'dashed',
+          borderWidth: 2,
+          borderColor: dragging ? 'primary.main' : 'divider',
+          bgcolor: dragging ? 'action.selected' : 'background.paper',
+          transform: dragging ? 'scale(1.006)' : 'scale(1)',
+          transition: 'border-color var(--motion-normal) var(--motion-ease), background-color var(--motion-normal) var(--motion-ease), transform var(--motion-fast) var(--motion-ease)',
+        }}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
-        onClick={() => inputRef.current?.click()}
       >
         <input
           ref={inputRef}
@@ -85,14 +95,25 @@ export default function UploadPage() {
             e.target.value = '';
           }}
         />
-        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-indigo-100 text-indigo-500">
-          <Upload size={32} />
-        </div>
-        <Typography variant="h6" fontWeight={700}>Select or Drop Files</Typography>
+        <Box
+          sx={{
+            width: 64,
+            height: 64,
+            mb: 3,
+            display: 'grid',
+            placeItems: 'center',
+            borderRadius: '50%',
+            bgcolor: 'action.selected',
+            color: 'secondary.main',
+          }}
+        >
+          <Upload size={30} aria-hidden="true" />
+        </Box>
+        <Typography variant="h5" component="h2">Select or drop files</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 3, maxWidth: 520 }}>
           Files start uploading immediately in the background. You can keep browsing the app and manage progress from here or the global uploads drawer.
         </Typography>
-        <Button variant="contained" startIcon={<Upload size={16} />}>
+        <Button variant="contained" startIcon={<Upload size={16} />} onClick={() => inputRef.current?.click()}>
           Add files
         </Button>
       </Paper>

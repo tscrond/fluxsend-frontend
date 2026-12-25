@@ -4,6 +4,7 @@ import { useToast } from '@/hooks/useToast';
 import { formatBytes, formatDateFull, isExpired, getFileIcon } from '@/lib/utils';
 import { Paper, Typography, Chip, Button, CircularProgress, Box } from '@mui/material';
 import { Share2, ExternalLink, Clock, Trash2 } from 'lucide-react';
+import PageLoadingState from '@/components/PageLoadingState';
 
 export default function SharedPage() {
   const [files, setFiles] = useState<SharedFile[]>([]);
@@ -39,17 +40,13 @@ export default function SharedPage() {
   };
 
   if (loading) {
-    return (
-      <Box className="flex items-center justify-center py-20">
-        <CircularProgress />
-      </Box>
-    );
+    return <PageLoadingState label="Loading shared files" variant="cards" />;
   }
 
   return (
     <div>
       <div className="mb-6">
-        <Typography variant="h5" fontWeight={700}>Shared by Me</Typography>
+        <Typography variant="h4" component="h1">Shared by me</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           Files you've shared with others
         </Typography>
@@ -57,7 +54,7 @@ export default function SharedPage() {
 
       {files.length === 0 ? (
         <Paper variant="outlined" className="flex flex-col items-center py-16 text-center">
-          <Share2 size={48} className="text-slate-400 mb-4" />
+          <Box component="span" sx={{ display: 'inline-flex', color: 'text.secondary', mb: 2 }}><Share2 size={48} /></Box>
           <Typography variant="subtitle1" fontWeight={600}>Nothing shared yet</Typography>
           <Typography variant="body2" color="text.secondary">Files you share will appear here</Typography>
         </Paper>
@@ -67,7 +64,7 @@ export default function SharedPage() {
             const expired = isExpired(file.expires_at);
             const isRevoking = revoking === file.sharing_token;
             return (
-              <Paper key={`${file.sharing_token}-${idx}`} variant="outlined" className="p-5 hover:shadow-md transition-shadow">
+              <Paper key={`${file.sharing_token}-${idx}`} variant="outlined" className="surface-card p-5">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-2xl">{getFileIcon(file.file_type)}</span>
                   <Chip
@@ -79,15 +76,15 @@ export default function SharedPage() {
                 <Typography variant="subtitle2" className="truncate" sx={{ mb: 1 }}>
                   {file.file_name}
                 </Typography>
-                <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-1">
+                <Box className="flex items-center gap-1.5 text-xs mb-1" sx={{ color: 'text.secondary' }}>
                   <span>{formatBytes(file.size)}</span>
                   <span>·</span>
                   <span>To: {file.shared_for}</span>
-                </div>
-                <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                </Box>
+                <Box className="flex items-center gap-1.5 text-xs" sx={{ color: 'text.secondary' }}>
                   <Clock size={12} />
                   <span>Expires: {formatDateFull(file.expires_at)}</span>
-                </div>
+                </Box>
                 <div className="flex items-center gap-2 mt-2">
                   {!expired && (
                     <Button

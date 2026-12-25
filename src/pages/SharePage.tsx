@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import {
   Box, Typography, TextField, Button, CircularProgress, Paper,
-  InputAdornment, IconButton, Alert,
+  InputAdornment, IconButton, Alert, useTheme,
 } from '@mui/material';
 import { Lock, Eye, EyeOff, Download, ExternalLink, ShieldOff, Clock, FileQuestion } from 'lucide-react';
 import {
@@ -20,7 +20,6 @@ import {
   type WorkspaceShareInfo,
 } from '@/api';
 import { useAuth } from '@/hooks/useAuth';
-import { useThemeMode } from '@/hooks/useThemeMode';
 
 const MAX_ATTEMPTS = 5;
 
@@ -53,8 +52,7 @@ export default function SharePage({ workspaceShare = false }: Props) {
   const { token = '' } = useParams<{ token: string }>();
   const location = useLocation();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const { mode: themeMode } = useThemeMode();
-  const isDark = themeMode === 'dark';
+  const theme = useTheme();
 
   const [state, setState] = useState<PageState>({ kind: 'loading' });
   const [password, setPassword] = useState('');
@@ -204,12 +202,12 @@ export default function SharePage({ workspaceShare = false }: Props) {
       sx={{ bgcolor: 'background.default' }}
     >
       <Paper
+        className="surface-enter"
         variant="outlined"
         sx={{
           p: { xs: 3, sm: 4 },
           width: '100%',
           maxWidth: 420,
-          borderColor: isDark ? '#30363d' : '#d0d7de',
         }}
       >
         {children}
@@ -219,16 +217,16 @@ export default function SharePage({ workspaceShare = false }: Props) {
 
   const logo = (
     <Box className="flex items-center gap-2 mb-6">
-      <img src="/fs.png" alt="FluxSend" className="h-7 w-auto opacity-90" />
-      <Typography variant="body1" fontWeight={800} sx={{ letterSpacing: '-0.01em', color: 'text.primary' }}>
-        FLUX<span style={{ color: '#6366f1' }}>SEND</span>
+      <img src="/fs.png" alt="" width="28" height="28" className="h-7 w-auto" />
+      <Typography variant="body1" fontWeight={700} sx={{ letterSpacing: '-0.03em', color: 'text.primary' }}>
+        FLUX<span style={{ color: theme.palette.secondary.main }}>SEND</span>
       </Typography>
     </Box>
   );
 
   if (state.kind === 'loading') {
     return card(
-      <Box className="flex flex-col items-center gap-3 py-4">
+      <Box className="flex flex-col items-center gap-3 py-4" role="status" aria-live="polite">
         {logo}
         <CircularProgress size={28} />
         <Typography variant="body2" color="text.secondary">Loading share…</Typography>
@@ -241,8 +239,8 @@ export default function SharePage({ workspaceShare = false }: Props) {
       <>
         {logo}
         <Box className="flex flex-col items-center gap-3 py-2 text-center">
-          <Lock size={40} color="#6366f1" />
-          <Typography variant="h6" fontWeight={700}>Sign in required</Typography>
+          <Box component="span" sx={{ display: 'inline-flex', color: 'secondary.main' }}><Lock size={40} /></Box>
+          <Typography variant="h4" component="h1">Sign in required</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
             This workspace file was shared with a specific member. Sign in with the recipient email to open it.
           </Typography>
@@ -259,8 +257,8 @@ export default function SharePage({ workspaceShare = false }: Props) {
       <>
         {logo}
         <Box className="flex flex-col items-center gap-3 py-2 text-center">
-          <FileQuestion size={40} color="#7d8590" />
-          <Typography variant="h6" fontWeight={700}>Share not found</Typography>
+          <Box component="span" sx={{ display: 'inline-flex', color: 'text.secondary' }}><FileQuestion size={40} /></Box>
+          <Typography variant="h4" component="h1">Share not found</Typography>
           <Typography variant="body2" color="text.secondary">
             This link doesn't exist or has already been used.
           </Typography>
@@ -274,8 +272,8 @@ export default function SharePage({ workspaceShare = false }: Props) {
       <>
         {logo}
         <Box className="flex flex-col items-center gap-3 py-2 text-center">
-          <Clock size={40} color="#d29922" />
-          <Typography variant="h6" fontWeight={700}>Link expired</Typography>
+          <Box component="span" sx={{ display: 'inline-flex', color: 'warning.main' }}><Clock size={40} /></Box>
+          <Typography variant="h4" component="h1">Link expired</Typography>
           <Typography variant="body2" color="text.secondary">
             This share link is no longer valid. Ask the sender for a new one.
           </Typography>
@@ -289,8 +287,8 @@ export default function SharePage({ workspaceShare = false }: Props) {
       <>
         {logo}
         <Box className="flex flex-col items-center gap-3 py-2 text-center">
-          <ShieldOff size={40} color="#f85149" />
-          <Typography variant="h6" fontWeight={700} color="error">Access blocked</Typography>
+          <Box component="span" sx={{ display: 'inline-flex', color: 'error.main' }}><ShieldOff size={40} /></Box>
+          <Typography variant="h4" component="h1" color="error">Access blocked</Typography>
           <Typography variant="body2" color="text.secondary">
             Too many incorrect password attempts. This share has been revoked for security.
           </Typography>
@@ -303,6 +301,7 @@ export default function SharePage({ workspaceShare = false }: Props) {
     return card(
       <>
         {logo}
+        <Typography variant="h4" component="h1" sx={{ mb: 2 }}>Could not open share</Typography>
         <Alert severity="error" sx={{ mt: 1 }}>{state.message}</Alert>
       </>,
     );
@@ -323,11 +322,11 @@ export default function SharePage({ workspaceShare = false }: Props) {
     return card(
       <>
         {logo}
-        <Typography variant="h6" fontWeight={700} sx={{ mb: 0.5 }}>Shared file</Typography>
+        <Typography variant="h4" component="h1" sx={{ mb: 1 }}>Shared file</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }} className="truncate">
           {shortName}
         </Typography>
-        <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mb: 3 }}>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 3 }}>
           Expires {expiresAt}
         </Typography>
         {versionCopy && (
@@ -342,7 +341,6 @@ export default function SharePage({ workspaceShare = false }: Props) {
             startIcon={submitting ? <CircularProgress size={14} sx={{ color: 'white' }} /> : <ExternalLink size={16} />}
             onClick={() => handleResolve('inline')}
             disabled={submitting}
-            sx={{ bgcolor: '#6366f1', '&:hover': { bgcolor: '#4f46e5' } }}
           >
             View in browser
           </Button>
@@ -365,13 +363,13 @@ export default function SharePage({ workspaceShare = false }: Props) {
     <>
       {logo}
       <Box className="flex items-center gap-2 mb-1">
-        <Lock size={18} color="#6366f1" />
-        <Typography variant="h6" fontWeight={700}>Password required</Typography>
+        <Box component="span" sx={{ display: 'inline-flex', color: 'secondary.main' }}><Lock size={18} /></Box>
+        <Typography variant="h4" component="h1">Password required</Typography>
       </Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }} className="truncate">
         {shortName}
       </Typography>
-      <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mb: 3 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 3 }}>
         Expires {expiresAt}
       </Typography>
       {versionCopy && (
@@ -401,7 +399,12 @@ export default function SharePage({ workspaceShare = false }: Props) {
           InputProps={{
             endAdornment: (
               <InputAdornment position="end">
-                <IconButton size="small" onClick={() => setShowPassword((v) => !v)} edge="end">
+                <IconButton
+                  size="small"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword((v) => !v)}
+                  edge="end"
+                >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </IconButton>
               </InputAdornment>
@@ -414,7 +417,6 @@ export default function SharePage({ workspaceShare = false }: Props) {
           type="submit"
           disabled={submitting || !password}
           startIcon={submitting ? <CircularProgress size={14} sx={{ color: 'white' }} /> : <ExternalLink size={16} />}
-          sx={{ bgcolor: '#6366f1', '&:hover': { bgcolor: '#4f46e5' } }}
         >
           View in browser
         </Button>

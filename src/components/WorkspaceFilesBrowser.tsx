@@ -17,6 +17,7 @@ import {
   type WorkspaceFilesTree,
 } from '@/api';
 import WorkspaceFilePreviewDrawer from '@/components/WorkspaceFilePreviewDrawer';
+import PageLoadingState from '@/components/PageLoadingState';
 import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
 import WorkspaceShareModal from '@/components/WorkspaceShareModal';
 import { useUploadManager } from '@/hooks/useUploadManager';
@@ -34,7 +35,7 @@ import {
   Download, Trash2, Search, FileQuestion, MoreVertical,
   Folder, FolderOpen, MoveRight, AlertTriangle, X, Eye,
   Upload, FolderPlus, RefreshCw, History,
-  Share2,
+  Share2, ChevronRight,
 } from 'lucide-react';
 import type { } from 'react'; // keep React in scope
 
@@ -275,11 +276,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
   })();
 
   if (loading && !treeData) {
-    return (
-      <Box className="flex items-center justify-center py-20">
-        <CircularProgress />
-      </Box>
-    );
+    return <PageLoadingState label="Loading workspace files" />;
   }
 
   return (
@@ -289,7 +286,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           <Tooltip title="Refresh files">
             <span>
-              <IconButton size="small" onClick={() => fetchTree(currentPath)} disabled={loading}>
+              <IconButton size="small" aria-label="Refresh folder" onClick={() => fetchTree(currentPath)} disabled={loading}>
                 <RefreshCw size={16} />
               </IconButton>
             </span>
@@ -374,7 +371,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
       </Breadcrumbs>
 
       {loading && (
-        <Box className="flex justify-center py-4"><CircularProgress size={24} /></Box>
+        <Box className="flex justify-center py-4" role="status" aria-label="Refreshing workspace files"><CircularProgress size={24} /></Box>
       )}
 
       {!loading && totalItems === 0 ? (
@@ -399,6 +396,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
                 <TableCell padding="checkbox">
                   <Checkbox
                     size="small"
+                    inputProps={{ 'aria-label': 'Select all files in this folder' }}
                     indeterminate={selectedFiles.size > 0 && selectedFiles.size < filteredFiles.length}
                     checked={filteredFiles.length > 0 && selectedFiles.size === filteredFiles.length}
                     onChange={() => toggleSelectAll(filteredFiles.map((f) => f.id))}
@@ -417,27 +415,65 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
               {filteredFolders.map((folder) => {
                 const folderPath = currentPath === '/' ? `/${folder.name}` : `${currentPath}/${folder.name}`;
                 return (
-                  <TableRow key={`folder:${folder.name}`} hover sx={{ cursor: 'pointer' }}>
+                  <TableRow
+                    key={`folder:${folder.name}`}
+                    hover
+                    onClick={() => navigateTo(folderPath)}
+                    sx={{ cursor: 'pointer' }}
+                  >
                     <TableCell padding="checkbox" />
-                    <TableCell onClick={() => navigateTo(folderPath)}>
-                      <div className="flex items-center gap-2">
-                        <Folder size={18} className="text-yellow-500 shrink-0" />
-                        <span className="font-medium text-sm">{folder.name}</span>
-                      </div>
+                    <TableCell>
+                      <Button
+                        variant="text"
+                        aria-label={`Open folder ${folder.name}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          navigateTo(folderPath);
+                        }}
+                        sx={{
+                          width: '100%',
+                          minHeight: 44,
+                          px: 1,
+                          justifyContent: 'flex-start',
+                          color: 'text.primary',
+                          fontWeight: 600,
+                          transform: 'none',
+                          '&:hover': { transform: 'none', bgcolor: 'action.hover' },
+                          '& .folder-entry-chevron': {
+                            ml: 'auto',
+                            flexShrink: 0,
+                            opacity: 0.55,
+                            transition: 'transform var(--motion-fast) var(--motion-ease), opacity var(--motion-fast) var(--motion-ease)',
+                          },
+                          '&:hover .folder-entry-chevron, &:focus-visible .folder-entry-chevron': {
+                            opacity: 1,
+                            transform: 'translateX(3px)',
+                          },
+                        }}
+                      >
+                        <Box component="span" sx={{ display: 'inline-flex', color: 'secondary.main', mr: 1 }}>
+                          <Folder size={18} aria-hidden="true" />
+                        </Box>
+                        <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {folder.name}
+                        </Box>
+                        <ChevronRight size={18} className="folder-entry-chevron" aria-hidden="true" />
+                      </Button>
                     </TableCell>
-                    <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, color: 'text.secondary', fontSize: '0.8125rem' }} onClick={() => navigateTo(folderPath)}>
+                    <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, color: 'text.secondary' }}>
                       {folder.size != null ? formatBytes(folder.size) : '—'}
                     </TableCell>
-                    <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' }, color: 'text.secondary', fontSize: '0.8125rem' }} onClick={() => navigateTo(folderPath)}>
+                    <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' }, color: 'text.secondary' }}>
                       {folder.created_by_email || '—'}
                     </TableCell>
-                    <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, color: 'text.secondary', fontSize: '0.8125rem' }} onClick={() => navigateTo(folderPath)}>
+                    <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, color: 'text.secondary' }}>
                       {folder.created_at ? new Date(folder.created_at).toLocaleDateString() : '—'}
                     </TableCell>
                     <TableCell align="right">
                       {writeAllowed && (
                         <IconButton
                           size="small"
+                          aria-label={`Actions for folder ${folder.name}`}
                           onClick={(e) => {
                             e.stopPropagation();
                             setMenuAnchor(e.currentTarget);
@@ -459,12 +495,11 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
                   key={file.id}
                   hover
                   selected={selectedFiles.has(file.id)}
-                  onClick={() => toggleFileSelection(file.id)}
-                  sx={{ cursor: 'pointer' }}
                 >
                   <TableCell padding="checkbox" onClick={(e) => e.stopPropagation()}>
                     <Checkbox
                       size="small"
+                      inputProps={{ 'aria-label': `Select ${file.name}` }}
                       checked={selectedFiles.has(file.id)}
                       onChange={() => toggleFileSelection(file.id)}
                     />
@@ -495,12 +530,12 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
                   <TableCell align="right" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center justify-end gap-0.5">
                       <Tooltip title="Preview">
-                        <IconButton size="small" onClick={() => openPreview(file)} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+                        <IconButton size="small" aria-label={`Preview ${file.name}`} onClick={() => openPreview(file)} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
                           <Eye size={16} />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title="Download">
-                        <IconButton size="small" onClick={() => handleDownload(file)} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+                        <IconButton size="small" aria-label={`Download ${file.name}`} onClick={() => handleDownload(file)} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
                           <Download size={16} />
                         </IconButton>
                       </Tooltip>
@@ -843,6 +878,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
           <IconButton
             size="small"
             color="error"
+            aria-label="Clear selected files"
             onClick={() => setSelectedFiles(new Set())}
             sx={{ display: { xs: 'inline-flex', sm: 'none' } }}
             title="Clear selection"

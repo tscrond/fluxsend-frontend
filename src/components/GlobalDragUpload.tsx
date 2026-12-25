@@ -324,11 +324,11 @@ export default function GlobalDragUpload() {
             <DialogTitle sx={{ pb: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span>Where to upload?</span>
-                <IconButton size="small" onClick={handleClose} edge="end">
+                <IconButton size="small" aria-label="Close upload dialog" onClick={handleClose} edge="end">
                   <X size={18} />
                 </IconButton>
               </Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontWeight: 400 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                 {queue.length} file{queue.length !== 1 ? 's' : ''} ready
               </Typography>
             </DialogTitle>
@@ -415,12 +415,12 @@ export default function GlobalDragUpload() {
           <>
             <DialogTitle sx={{ pb: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <IconButton size="small" onClick={goBack} edge="start">
+                <IconButton size="small" aria-label="Go back" onClick={goBack} edge="start">
                   <ArrowLeft size={16} />
                 </IconButton>
                 <span>Choose destination folder</span>
               </Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontWeight: 400, pl: '36px' }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, pl: '36px' }}>
                 {destType === 'personal' ? 'Personal Storage' : selectedWs?.name}
               </Typography>
             </DialogTitle>
@@ -546,12 +546,12 @@ export default function GlobalDragUpload() {
           <>
             <DialogTitle sx={{ pb: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <IconButton size="small" onClick={goBack} edge="start">
+                <IconButton size="small" aria-label="Go back" onClick={goBack} edge="start">
                   <ArrowLeft size={16} />
                 </IconButton>
                 <span>Queue {queue.length} file{queue.length !== 1 ? 's' : ''}</span>
               </Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontWeight: 400, pl: '36px' }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, pl: '36px' }}>
                 → {destSummary || 'Root'}
               </Typography>
             </DialogTitle>
@@ -579,6 +579,7 @@ export default function GlobalDragUpload() {
 
                     <IconButton
                       size="small"
+                      aria-label={`Remove ${item.file.name} from upload queue`}
                       onClick={() => setQueue((prev) => prev.filter((entry) => entry.id !== item.id))}
                     >
                       <X size={14} />

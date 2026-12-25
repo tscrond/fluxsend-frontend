@@ -81,7 +81,7 @@ export default function PrivateAPIKeysPage() {
     <div>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Typography variant="h5" fontWeight={700}>API Keys</Typography>
+          <Typography variant="h4" component="h1">API keys</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             Manage personal keys and workspace keys from one place.
           </Typography>

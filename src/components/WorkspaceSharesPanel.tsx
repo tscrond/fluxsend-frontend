@@ -90,7 +90,7 @@ export default function WorkspaceSharesPanel({ workspaceId }: Props) {
       </Box>
 
       {loading ? (
-        <Box className="flex justify-center py-16"><CircularProgress /></Box>
+        <Box className="flex justify-center py-16" role="status" aria-label="Loading workspace shares"><CircularProgress /></Box>
       ) : shares.length === 0 ? (
         <Paper variant="outlined" className="flex flex-col items-center py-16 text-center">
           <Share2 size={44} className="text-slate-400 mb-3" />

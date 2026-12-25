@@ -8,7 +8,7 @@ export default function ProtectedRoute() {
 
   if (isLoading) {
     return (
-      <Box className="flex items-center justify-center h-screen">
+      <Box className="flex items-center justify-center h-screen" role="status" aria-label="Loading account">
         <CircularProgress />
       </Box>
     );

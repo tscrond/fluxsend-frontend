@@ -2,17 +2,18 @@ import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { getUserStats, listWorkspaces, getWorkspaceQuota, type UserStats, type Workspace, type WorkspaceQuota } from '@/api';
 import { onDataRefresh } from '@/lib/dataRefresh';
+import PageLoadingState from '@/components/PageLoadingState';
 import {
   Typography,
   Paper,
   LinearProgress,
-  CircularProgress,
   Chip,
   Divider,
   Alert,
   Box,
   IconButton,
   Tooltip,
+  useTheme,
 } from '@mui/material';
 import {
   HardDrive,
@@ -79,15 +80,16 @@ function QuotaBar({ label, used, max, formatFn }: QuotaBarProps) {
         <Typography variant="body2" color="text.secondary">
           {fmt(used)} {isUnlimited ? '/ ∞' : `/ ${fmt(max)}`}
           {!isUnlimited && (
-            <span
-              style={{
-                marginLeft: 6,
-                color: p >= 90 ? '#ef4444' : p >= 70 ? '#f59e0b' : '#22c55e',
+            <Box
+              component="span"
+              sx={{
+                ml: 0.75,
+                color: p >= 90 ? 'error.main' : p >= 70 ? 'warning.main' : 'success.main',
                 fontWeight: 600,
               }}
             >
               ({p}%)
-            </span>
+            </Box>
           )}
         </Typography>
       </div>
@@ -113,7 +115,7 @@ function WorkspaceQuotaCard({ workspace, quota }: WorkspaceQuotaCardProps) {
     <Paper variant="outlined" className="p-4 mb-3">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <LayoutGrid size={16} className="text-slate-500" />
+          <Box component="span" sx={{ display: 'inline-flex', color: 'text.secondary' }}><LayoutGrid size={16} /></Box>
           <Typography variant="subtitle2" fontWeight={700}>{workspace.name}</Typography>
         </div>
         <Chip
@@ -191,6 +193,7 @@ function mergeDailyActivity(
 
 export default function AnalyticsPage() {
   const { user } = useAuth();
+  const theme = useTheme();
   const [stats, setStats] = useState<UserStats | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [wsQuotas, setWsQuotas] = useState<Record<string, WorkspaceQuota>>({});
@@ -247,11 +250,7 @@ export default function AnalyticsPage() {
     : [];
 
   if (loading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <CircularProgress size={36} />
-      </div>
-    );
+    return <PageLoadingState label="Loading analytics" />;
   }
 
   if (error) {
@@ -265,14 +264,14 @@ export default function AnalyticsPage() {
       {/* Header */}
       <Box className="mb-6 flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <Typography variant="h5" fontWeight={700}>Analytics</Typography>
+          <Typography variant="h4" component="h1">Analytics</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             Your storage and usage overview
           </Typography>
         </div>
         <Tooltip title="Refresh analytics">
           <span>
-            <IconButton size="small" onClick={load} disabled={loading}>
+            <IconButton size="small" aria-label="Refresh analytics" onClick={load} disabled={loading}>
               <RefreshCw size={16} />
             </IconButton>
           </span>
@@ -295,7 +294,7 @@ export default function AnalyticsPage() {
       {/* ─── Personal Storage Quota ─── */}
       <Paper variant="outlined" className="p-5 mb-4">
         <div className="flex items-center gap-2 mb-4">
-          <HardDrive size={18} className="text-slate-500" />
+          <Box component="span" sx={{ display: 'inline-flex', color: 'text.secondary' }}><HardDrive size={18} /></Box>
           <Typography variant="subtitle1" fontWeight={700}>Personal Storage</Typography>
         </div>
         <QuotaBar
@@ -317,7 +316,7 @@ export default function AnalyticsPage() {
       {/* ─── Sharing Quota ─── */}
       <Paper variant="outlined" className="p-5 mb-4">
         <div className="flex items-center gap-2 mb-4">
-          <Share2 size={18} className="text-slate-500" />
+          <Box component="span" sx={{ display: 'inline-flex', color: 'text.secondary' }}><Share2 size={18} /></Box>
           <Typography variant="subtitle1" fontWeight={700}>Sharing</Typography>
         </div>
         <QuotaBar label="Shares sent today" used={stats.shares_today} max={maxSharesPerDay} />
@@ -333,7 +332,7 @@ export default function AnalyticsPage() {
       {/* ─── Workspaces Quota ─── */}
       <Paper variant="outlined" className="p-5 mb-4">
         <div className="flex items-center gap-2 mb-4">
-          <LayoutGrid size={18} className="text-slate-500" />
+          <Box component="span" sx={{ display: 'inline-flex', color: 'text.secondary' }}><LayoutGrid size={18} /></Box>
           <Typography variant="subtitle1" fontWeight={700}>Workspaces</Typography>
         </div>
         <QuotaBar
@@ -363,24 +362,34 @@ export default function AnalyticsPage() {
       {/* ─── Activity Chart ─── */}
       <Paper variant="outlined" className="p-5 mb-4">
         <div className="flex items-center gap-2 mb-4">
-          <TrendingUp size={18} className="text-slate-500" />
-          <Typography variant="subtitle1" fontWeight={700}>Activity — Last 7 days</Typography>
+          <Box component="span" sx={{ display: 'inline-flex', color: 'text.secondary' }}><TrendingUp size={18} /></Box>
+          <Typography variant="subtitle1" fontWeight={700}>Activity, last 7 days</Typography>
         </div>
-        <ResponsiveContainer width="100%" height={220}>
-          <BarChart data={chartData} barCategoryGap="30%">
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(99,102,241,0.1)" />
-            <XAxis dataKey="day" tick={{ fontSize: 12 }} />
-            <YAxis allowDecimals={false} tick={{ fontSize: 12 }} width={28} />
-            <RechartsTooltip
-              contentStyle={{ background: '#0d1117', border: '1px solid rgba(99,102,241,0.3)', borderRadius: 6, fontSize: 12 }}
-              labelStyle={{ color: '#94a3b8' }}
-              itemStyle={{ color: '#e2e8f0' }}
-            />
-            <Legend iconSize={10} wrapperStyle={{ fontSize: 12 }} />
-            <Bar dataKey="uploads" name="Uploads" fill="#6366f1" radius={[3, 3, 0, 0]} />
-            <Bar dataKey="shares" name="Shares sent" fill="#22d3ee" radius={[3, 3, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
+        <Box
+          role="img"
+          aria-label={`Daily uploads and shares for the last 7 days. ${chartData.map((day) => `${day.day}: ${day.uploads} uploads and ${day.shares} shares sent`).join('. ')}`}
+        >
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={chartData} barCategoryGap="30%">
+              <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} />
+              <XAxis dataKey="day" tick={{ fontSize: 12, fill: theme.palette.text.secondary }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: theme.palette.text.secondary }} width={28} />
+              <RechartsTooltip
+                contentStyle={{
+                  background: theme.palette.background.paper,
+                  color: theme.palette.text.primary,
+                  border: `1px solid ${theme.palette.divider}`,
+                  borderRadius: 12,
+                  fontSize: 12,
+                }}
+                labelStyle={{ color: theme.palette.text.secondary }}
+              />
+              <Legend iconSize={10} wrapperStyle={{ fontSize: 12, color: theme.palette.text.secondary }} />
+              <Bar dataKey="uploads" name="Uploads" fill={theme.palette.primary.main} radius={[4, 4, 0, 0]} />
+              <Bar dataKey="shares" name="Shares sent" fill={theme.palette.info.main} radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </Box>
       </Paper>
     </div>
   );
@@ -402,10 +411,13 @@ function StatChip({ icon, label, value, cap }: StatChipProps) {
       className="p-3 flex flex-col gap-1"
       sx={{ borderColor: atLimit ? 'error.main' : nearLimit ? 'warning.main' : undefined }}
     >
-      <div className="flex items-center gap-1" style={{ color: atLimit ? '#ef4444' : nearLimit ? '#f59e0b' : 'inherit' }}>
+      <Box
+        className="flex items-center gap-1"
+        sx={{ color: atLimit ? 'error.main' : nearLimit ? 'warning.main' : 'inherit' }}
+      >
         {icon}
         <Typography variant="caption" color="inherit" sx={{ lineHeight: 1.2 }}>{label}</Typography>
-      </div>
+      </Box>
       <Typography variant="h6" fontWeight={700} sx={{ lineHeight: 1, color: atLimit ? 'error.main' : 'text.primary' }}>
         {value.toLocaleString()}
       </Typography>

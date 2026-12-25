@@ -448,7 +448,12 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
                         ),
                         endAdornment: (
                           <InputAdornment position="end">
-                            <IconButton size="small" onClick={() => setQuickShareShowPassword((v) => !v)} edge="end">
+                            <IconButton
+                              size="small"
+                              aria-label={quickShareShowPassword ? 'Hide password' : 'Show password'}
+                              onClick={() => setQuickShareShowPassword((v) => !v)}
+                              edge="end"
+                            >
                               {quickShareShowPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                             </IconButton>
                           </InputAdornment>

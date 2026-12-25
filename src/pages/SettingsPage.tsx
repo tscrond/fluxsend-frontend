@@ -4,7 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { ApiError, deleteAccount, requestPasswordAttach, requestSelfPasswordReset } from '@/api';
 import {
-  Paper, Typography, Avatar, Button, Dialog, DialogTitle, DialogContent,
+  Box, Paper, Typography, Avatar, Button, Dialog, DialogTitle, DialogContent,
   DialogActions, TextField, Checkbox, FormControlLabel, Alert, Chip, CircularProgress, Stack,
 } from '@mui/material';
 import { User, Shield, Trash2, AlertTriangle, CreditCard } from 'lucide-react';
@@ -103,7 +103,7 @@ export default function SettingsPage() {
   return (
     <div>
       <div className="mb-6">
-        <Typography variant="h5" fontWeight={700}>Settings</Typography>
+        <Typography variant="h4" component="h1">Settings</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           Manage your account and preferences
         </Typography>
@@ -117,7 +117,7 @@ export default function SettingsPage() {
       {/* Profile */}
       <Paper variant="outlined" className="p-6 mb-4">
         <div className="flex items-center gap-2 mb-4">
-          <User size={18} className="text-slate-500" />
+          <Box component="span" sx={{ display: 'inline-flex', color: 'text.secondary' }}><User size={18} /></Box>
           <Typography variant="subtitle1" fontWeight={600}>Profile</Typography>
         </div>
         <div className="flex items-center gap-4">
@@ -138,10 +138,10 @@ export default function SettingsPage() {
       {/* Plan & Billing */}
       <Paper variant="outlined" className="p-6 mb-4">
         <div className="flex items-center gap-2 mb-4">
-          <CreditCard size={18} className="text-slate-500" />
+          <Box component="span" sx={{ display: 'inline-flex', color: 'text.secondary' }}><CreditCard size={18} /></Box>
           <Typography variant="subtitle1" fontWeight={600}>Plan &amp; Billing</Typography>
         </div>
-        <div className="flex items-center justify-between py-3 border-b border-slate-100">
+        <div className="flex items-center justify-between py-3" style={{ borderBottom: '1px solid', borderColor: 'var(--app-border)' }}>
           <div>
             <Typography variant="body2" fontWeight={500}>Current plan</Typography>
             <Typography variant="caption" color="text.secondary">Your active subscription tier</Typography>
@@ -165,10 +165,10 @@ export default function SettingsPage() {
       {/* Security */}
       <Paper variant="outlined" className="p-6 mb-4">
         <div className="flex items-center gap-2 mb-4">
-          <Shield size={18} className="text-slate-500" />
+          <Box component="span" sx={{ display: 'inline-flex', color: 'text.secondary' }}><Shield size={18} /></Box>
           <Typography variant="subtitle1" fontWeight={600}>Security</Typography>
         </div>
-        <div className="flex items-center justify-between py-3 border-b border-slate-100">
+        <div className="flex items-center justify-between py-3" style={{ borderBottom: '1px solid', borderColor: 'var(--app-border)' }}>
           <div>
             <Typography variant="body2" fontWeight={500}>Authentication</Typography>
             <Typography variant="caption" color="text.secondary">
@@ -177,7 +177,7 @@ export default function SettingsPage() {
           </div>
           <Chip label="Active" size="small" color="success" />
         </div>
-        <div className="py-3 border-b border-slate-100">
+        <div className="py-3" style={{ borderBottom: '1px solid', borderColor: 'var(--app-border)' }}>
           <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
             Linked identities
           </Typography>
@@ -193,7 +193,7 @@ export default function SettingsPage() {
           </Stack>
         </div>
         {hasPasswordIdentity && (
-          <div className="flex items-center justify-between py-3 border-b border-slate-100">
+          <div className="flex items-center justify-between py-3" style={{ borderBottom: '1px solid', borderColor: 'var(--app-border)' }}>
             <div>
               <Typography variant="body2" fontWeight={500}>Password authentication</Typography>
               <Typography variant="caption" color="text.secondary">
@@ -206,7 +206,7 @@ export default function SettingsPage() {
           </div>
         )}
         {!hasPasswordIdentity && (
-          <div className="flex items-center justify-between py-3 border-b border-slate-100">
+          <div className="flex items-center justify-between py-3" style={{ borderBottom: '1px solid', borderColor: 'var(--app-border)' }}>
             <div>
               <Typography variant="body2" fontWeight={500}>Add password login</Typography>
               <Typography variant="caption" color="text.secondary">

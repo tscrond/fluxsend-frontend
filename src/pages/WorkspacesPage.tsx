@@ -17,7 +17,6 @@ import {
   Paper,
   Typography,
   Button,
-  CircularProgress,
   Chip,
   Dialog,
   DialogTitle,
@@ -29,6 +28,7 @@ import {
   TextField,
 } from '@mui/material';
 import { LayoutGrid, Plus, Trash2, ArrowRight, Check, X, Pencil } from 'lucide-react';
+import PageLoadingState from '@/components/PageLoadingState';
 
 const ROLE_COLORS: Record<string, 'default' | 'primary' | 'secondary' | 'warning' | 'error'> = {
   owner: 'primary',
@@ -130,18 +130,14 @@ export default function WorkspacesPage() {
   };
 
   if (loading) {
-    return (
-      <Box className="flex items-center justify-center py-20">
-        <CircularProgress />
-      </Box>
-    );
+    return <PageLoadingState label="Loading workspaces" variant="cards" />;
   }
 
   return (
     <div>
       <div className="mb-6 flex items-start justify-between">
         <div>
-          <Typography variant="h5" fontWeight={700}>Workspaces</Typography>
+          <Typography variant="h4" component="h1">Workspaces</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             Collaborate with others in shared workspaces
           </Typography>
@@ -151,7 +147,7 @@ export default function WorkspacesPage() {
           startIcon={<Plus size={16} />}
           onClick={() => navigate('/workspaces/create')}
         >
-          New Workspace
+          New workspace
         </Button>
       </div>
 
@@ -224,6 +220,7 @@ export default function WorkspacesPage() {
           {workspaces.map((ws) => (
             <Paper
               key={ws.workspace_id}
+              className="surface-card"
               variant="outlined"
               sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}
             >
@@ -254,6 +251,7 @@ export default function WorkspacesPage() {
                     <span>
                       <IconButton
                         size="small"
+                        aria-label={`Rename workspace ${ws.name}`}
                         onClick={() => { setRenameTarget(ws); setRenameName(ws.name); }}
                         disabled={ws.role !== 'owner' && ws.role !== 'admin'}
                       >
@@ -267,6 +265,7 @@ export default function WorkspacesPage() {
                       <IconButton
                         size="small"
                         color="error"
+                        aria-label={`Delete workspace ${ws.name}`}
                         onClick={() => setDeleteTarget(ws)}
                         disabled={ws.role !== 'owner'}
                       >

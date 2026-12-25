@@ -121,7 +121,7 @@ export default function ShareModal({ files, onClose }: Props) {
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
       <DialogTitle className="flex items-center justify-between">
         <span className="truncate pr-4">{title}</span>
-        <IconButton size="small" onClick={onClose} edge="end"><X size={18} /></IconButton>
+        <IconButton size="small" aria-label="Close share dialog" onClick={onClose} edge="end"><X size={18} /></IconButton>
       </DialogTitle>
 
       {shareLinks ? (
@@ -228,7 +228,12 @@ export default function ShareModal({ files, onClose }: Props) {
                 input: {
                   endAdornment: (
                     <InputAdornment position="end">
-                      <IconButton size="small" onClick={() => setShowPassword((v) => !v)} edge="end">
+                      <IconButton
+                        size="small"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        onClick={() => setShowPassword((v) => !v)}
+                        edge="end"
+                      >
                         {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                       </IconButton>
                     </InputAdornment>
@@ -250,7 +255,7 @@ export default function ShareModal({ files, onClose }: Props) {
               disabled={loading || !email.trim() || !versionTarget.valid}
               startIcon={loading ? <CircularProgress size={14} color="inherit" /> : <Send size={14} />}
             >
-              {loading ? 'Sharing...' : 'Share'}
+              {loading ? 'Sharing…' : 'Share'}
             </Button>
           </DialogActions>
         </form>

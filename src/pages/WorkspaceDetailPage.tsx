@@ -272,7 +272,7 @@ export default function WorkspaceDetailPage() {
           Back to Workspaces
         </Button>
         <Box className="flex items-center gap-3 flex-wrap">
-          <Typography variant="h5" fontWeight={700}>
+          <Typography variant="h4" component="h1">
             {localName || workspace?.name || 'Workspace'}
           </Typography>
           {workspace?.slug && (
@@ -385,7 +385,7 @@ export default function WorkspaceDetailPage() {
               </Typography>
               <Tooltip title="Refresh quota">
                 <span>
-                  <IconButton size="small" onClick={loadQuota} disabled={loadingQuota}>
+                  <IconButton size="small" aria-label="Refresh plan limits" onClick={loadQuota} disabled={loadingQuota}>
                     <RefreshCw size={16} />
                   </IconButton>
                 </span>
@@ -601,6 +601,7 @@ export default function WorkspaceDetailPage() {
                               <IconButton
                                 size="small"
                                 color="error"
+                                aria-label={`Remove ${m.email} from workspace`}
                                 onClick={() => handleRemoveMember(m)}
                                 disabled={removingMember === m.user_id}
                               >
@@ -709,6 +710,7 @@ export default function WorkspaceDetailPage() {
                             <IconButton
                               size="small"
                               color="error"
+                              aria-label={`Delete invite for ${inv.email}`}
                               onClick={() => handleDeleteInvite(inv)}
                               disabled={removingInvite === inv.id}
                             >

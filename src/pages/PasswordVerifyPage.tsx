@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Box, Button, CircularProgress, Paper, Stack, Typography } from '@mui/material';
+import { Button, CircularProgress, Stack, Typography } from '@mui/material';
 import { passwordVerifyNewUser, ApiError } from '@/api';
+import AuthStatusPage from '@/components/AuthStatusPage';
 
 export default function PasswordVerifyPage() {
   const { id } = useParams<{ id: string }>();
@@ -49,45 +50,18 @@ export default function PasswordVerifyPage() {
   }, [id, email, code, navigate]);
 
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        px: 2,
-        background: 'linear-gradient(180deg, #0b1220 0%, #111827 100%)',
-      }}
-    >
-      <Paper
-        variant="outlined"
-        sx={{
-          width: '100%',
-          maxWidth: 520,
-          p: 4,
-          borderColor: '#334155',
-          bgcolor: 'rgba(15,23,42,0.9)',
-          color: '#e5e7eb',
-        }}
-      >
-        <Stack spacing={2} alignItems="flex-start">
-          <Typography variant="h5" sx={{ fontWeight: 800 }}>
-            Confirm Your Email
-          </Typography>
-
-          {status === 'pending' && <CircularProgress size={24} sx={{ color: '#818cf8' }} />}
-
-          <Typography variant="body1" sx={{ color: '#cbd5e1' }}>
-            {message}
-          </Typography>
-
-          {status !== 'pending' && (
-            <Button component={RouterLink} to="/login" variant="contained">
-              Go To Login
-            </Button>
-          )}
-        </Stack>
-      </Paper>
-    </Box>
+    <AuthStatusPage title="Confirm your email">
+      <Stack spacing={2} alignItems="flex-start">
+        {status === 'pending' && <CircularProgress size={24} />}
+        <Typography role="status" aria-live="polite" color="text.secondary">
+          {message}
+        </Typography>
+        {status !== 'pending' && (
+          <Button component={RouterLink} to="/login" variant="contained">
+            Go to login
+          </Button>
+        )}
+      </Stack>
+    </AuthStatusPage>
   );
 }

@@ -751,7 +751,6 @@ export default function FileVersionHistoryDialog({
                 border: 1,
                 borderColor: 'divider',
                 borderRadius: 2,
-                backgroundImage: 'linear-gradient(135deg, rgba(15, 118, 110, 0.06), transparent 55%)',
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 2 }}>

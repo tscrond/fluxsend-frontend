@@ -277,7 +277,12 @@ export default function ReceivedFilePreviewDrawer({ open, file, onClose }: Props
                       input: {
                         endAdornment: (
                           <InputAdornment position="end">
-                            <IconButton size="small" onClick={() => setShowPassword((v) => !v)} edge="end">
+                            <IconButton
+                              size="small"
+                              aria-label={showPassword ? 'Hide password' : 'Show password'}
+                              onClick={() => setShowPassword((v) => !v)}
+                              edge="end"
+                            >
                               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                             </IconButton>
                           </InputAdornment>

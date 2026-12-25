@@ -296,7 +296,7 @@ export default function PrivateAPIKeysPanel() {
         </Box>
 
         {loading ? (
-          <Box className="flex items-center justify-center py-10">
+          <Box className="flex items-center justify-center py-10" role="status" aria-label="Loading private API keys">
             <CircularProgress />
           </Box>
         ) : apiKeys.length === 0 ? (
@@ -356,14 +356,16 @@ export default function PrivateAPIKeysPanel() {
                             size="small"
                             value={isRevealed ? secret : maskSecret(secret)}
                             slotProps={{
-                              input: {
-                                readOnly: true,
-                                endAdornment: (
+                            input: {
+                              readOnly: true,
+                              'aria-label': `Plaintext API key for ${apiKey.name}`,
+                              endAdornment: (
                                   <InputAdornment position="end">
                                     <Box className="flex items-center gap-1">
                                       <Tooltip title={isRevealed ? 'Hide plaintext' : 'Reveal plaintext'}>
                                         <IconButton
                                           size="small"
+                                          aria-label={isRevealed ? `Hide plaintext for ${apiKey.name}` : `Reveal plaintext for ${apiKey.name}`}
                                           onClick={() =>
                                             setRevealedKeys((prev) => ({ ...prev, [apiKey.id]: !prev[apiKey.id] }))
                                           }
@@ -372,7 +374,7 @@ export default function PrivateAPIKeysPanel() {
                                         </IconButton>
                                       </Tooltip>
                                       <Tooltip title={copiedKeyId === apiKey.id ? 'Copied' : 'Copy plaintext'}>
-                                        <IconButton size="small" onClick={() => handleCopy(apiKey.id)}>
+                                        <IconButton size="small" aria-label={`Copy plaintext for ${apiKey.name}`} onClick={() => handleCopy(apiKey.id)}>
                                           {copiedKeyId === apiKey.id ? <Check size={16} /> : <Copy size={16} />}
                                         </IconButton>
                                       </Tooltip>
@@ -384,7 +386,12 @@ export default function PrivateAPIKeysPanel() {
                           />
                         ) : (
                           <Box>
-                            <TextField fullWidth size="small" value="Unavailable after creation" slotProps={{ input: { readOnly: true } }} />
+                            <TextField
+                              fullWidth
+                              size="small"
+                              value="Unavailable after creation"
+                              slotProps={{ input: { readOnly: true, 'aria-label': `Plaintext API key for ${apiKey.name}` } }}
+                            />
                             <Typography variant="caption" color="text.secondary">
                               Create a new key to test reveal and copy in plaintext.
                             </Typography>
@@ -393,7 +400,7 @@ export default function PrivateAPIKeysPanel() {
                       </TableCell>
                       <TableCell align="right">
                         <Tooltip title="Revoke API key">
-                          <IconButton color="error" size="small" onClick={() => setDeleteTarget(apiKey)}>
+                          <IconButton color="error" size="small" aria-label={`Revoke API key ${apiKey.name}`} onClick={() => setDeleteTarget(apiKey)}>
                             <Trash2 size={15} />
                           </IconButton>
                         </Tooltip>

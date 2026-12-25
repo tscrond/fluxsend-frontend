@@ -49,7 +49,7 @@ export default function NoteModal({ file, onClose }: Props) {
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
       <DialogTitle className="flex items-center justify-between">
         <span className="truncate pr-4">Note for &ldquo;{file.name}&rdquo;</span>
-        <IconButton size="small" onClick={onClose} edge="end"><X size={18} /></IconButton>
+        <IconButton size="small" aria-label="Close note" onClick={onClose} edge="end"><X size={18} /></IconButton>
       </DialogTitle>
       <DialogContent>
         {loading ? (
