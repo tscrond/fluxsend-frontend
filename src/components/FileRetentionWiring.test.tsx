@@ -1,22 +1,16 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-type RetentionCallback = (seconds: number | null) => Promise<unknown>;
 type CapturedDialogProps = {
-  loadRetention?: () => Promise<unknown>;
-  updateRetention?: RetentionCallback;
+  manageVersioningHref?: string;
 };
 
 const mocks = vi.hoisted(() => ({
   captured: { props: null as CapturedDialogProps | null },
   getFilesTree: vi.fn(),
   getWorkspaceFilesTree: vi.fn(),
-  getPersonalFileRetention: vi.fn(),
-  updatePersonalFileRetention: vi.fn(),
-  getWorkspaceFileRetention: vi.fn(),
-  updateWorkspaceFileRetention: vi.fn(),
   toast: vi.fn(),
 }));
 
@@ -26,10 +20,6 @@ vi.mock('@/api', async (importOriginal) => {
     ...actual,
     getFilesTree: mocks.getFilesTree,
     getWorkspaceFilesTree: mocks.getWorkspaceFilesTree,
-    getPersonalFileRetention: mocks.getPersonalFileRetention,
-    updatePersonalFileRetention: mocks.updatePersonalFileRetention,
-    getWorkspaceFileRetention: mocks.getWorkspaceFileRetention,
-    updateWorkspaceFileRetention: mocks.updateWorkspaceFileRetention,
   };
 });
 
@@ -80,8 +70,8 @@ async function openVersionHistory(container: HTMLElement, fileName: string) {
   return mocks.captured.props!;
 }
 
-describe('file retention wiring', () => {
-  it('wires owner-only personal retention to the personal API', async () => {
+describe('versioning navigation wiring', () => {
+  it('links personal file history to the selected personal file', async () => {
     mocks.getFilesTree.mockResolvedValue({
       path: '',
       folders: [],
@@ -93,55 +83,13 @@ describe('file retention wiring', () => {
         md5_checksum: 'checksum',
       }],
     });
-    mocks.getPersonalFileRetention.mockResolvedValue({});
-    mocks.updatePersonalFileRetention.mockResolvedValue({});
     const { container } = render(<FilesPage />);
 
     const props = await openVersionHistory(container, 'report.pdf');
-    expect(props.loadRetention).toBeTypeOf('function');
-    expect(props.updateRetention).toBeTypeOf('function');
-    await act(async () => {
-      await props.loadRetention!();
-      await props.updateRetention!(3600);
-    });
-
-    expect(mocks.getPersonalFileRetention).toHaveBeenCalledWith(7);
-    expect(mocks.updatePersonalFileRetention).toHaveBeenCalledWith(7, 3600);
+    expect(props.manageVersioningHref).toBe('/versioning?scope=personal&file=7');
   });
 
-  it.each(['owner', 'admin'])('wires %s workspace retention to the workspace API', async (role) => {
-    mocks.getWorkspaceFilesTree.mockResolvedValue({
-      path: '/',
-      folders: [],
-      files: [{
-        id: 'file-1',
-        name: 'report.pdf',
-        file_type: 'application/pdf',
-        size: 2048,
-        uploaded_by: 'user-1',
-        uploaded_by_email: 'owner@example.com',
-        created_at: '2026-12-25T09:30:00Z',
-      }],
-    });
-    mocks.getWorkspaceFileRetention.mockResolvedValue({});
-    mocks.updateWorkspaceFileRetention.mockResolvedValue({});
-    const { container } = render(
-      <WorkspaceFilesBrowser workspaceId="workspace-1" workspaceName="Team" role={role} canShare={false} />,
-    );
-
-    const props = await openVersionHistory(container, 'report.pdf');
-    expect(props.loadRetention).toBeTypeOf('function');
-    expect(props.updateRetention).toBeTypeOf('function');
-    await act(async () => {
-      await props.loadRetention!();
-      await props.updateRetention!(null);
-    });
-
-    expect(mocks.getWorkspaceFileRetention).toHaveBeenCalledWith('workspace-1', 'file-1');
-    expect(mocks.updateWorkspaceFileRetention).toHaveBeenCalledWith('workspace-1', 'file-1', null);
-  });
-
-  it.each(['editor', 'viewer'])('does not expose or request retention for a workspace %s', async (role) => {
+  it.each(['owner', 'admin', 'editor', 'viewer'])('links %s workspace history to the selected workspace file', async (role) => {
     mocks.getWorkspaceFilesTree.mockResolvedValue({
       path: '/',
       folders: [],
@@ -160,9 +108,54 @@ describe('file retention wiring', () => {
     );
 
     const props = await openVersionHistory(container, 'report.pdf');
-    expect(props.loadRetention).toBeUndefined();
-    expect(props.updateRetention).toBeUndefined();
-    expect(mocks.getWorkspaceFileRetention).not.toHaveBeenCalled();
-    expect(mocks.updateWorkspaceFileRetention).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(props.manageVersioningHref).toBe(
+        '/versioning?scope=workspace&workspace=workspace-1&file=file-1',
+      );
+    });
+    expect(mocks.getWorkspaceFilesTree).toHaveBeenCalledWith('workspace-1', '/');
+    expect(
+      await screen.findByTestId('captured-history-dialog'),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole('region', { name: 'Version retention' }),
+    ).toBeNull();
+  });
+
+  it('preserves the current personal folder when opening Versioning', async () => {
+    mocks.getFilesTree.mockImplementation((path?: string) => Promise.resolve(
+      path === 'Projects'
+        ? {
+            path: 'Projects',
+            folders: [],
+            files: [{
+              id: 8,
+              name: 'archive.zip',
+              file_type: 'application/zip',
+              size: 4096,
+              md5_checksum: 'checksum',
+            }],
+          }
+        : {
+            path: '',
+            folders: ['Projects'],
+            files: [],
+          },
+    ));
+    const { container } = render(<FilesPage />);
+
+    await screen.findByText('Projects');
+    fireEvent.click(screen.getByRole('button', { name: 'Open folder Projects' }));
+    await screen.findByText('archive.zip');
+    const historyButton = container.querySelector('svg.lucide-ellipsis-vertical')?.closest('button');
+    expect(historyButton).toBeTruthy();
+    fireEvent.click(historyButton!);
+    fireEvent.click(await screen.findByText('Version history'));
+
+    await waitFor(() => {
+      expect(mocks.captured.props?.manageVersioningHref).toBe(
+        '/versioning?scope=personal&file=8&folder=Projects',
+      );
+    });
   });
 });

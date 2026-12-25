@@ -54,6 +54,7 @@ describe('AppLayout mobile navigation', () => {
     expect(menuButton).not.toBeNull();
     fireEvent.click(menuButton!);
 
+    expect(await screen.findByRole('link', { name: 'Versioning' })).toBeTruthy();
     const uploadLink = await screen.findByRole('link', { name: 'Uploads' });
     fireEvent.click(uploadLink);
 

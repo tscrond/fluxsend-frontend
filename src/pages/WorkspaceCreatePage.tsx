@@ -75,7 +75,7 @@ export default function WorkspaceCreatePage() {
         >
           Back to Workspaces
         </Button>
-        <Typography variant="h5" fontWeight={700}>Create Workspace</Typography>
+        <Typography variant="h4" component="h1">Create workspace</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           Set up a new workspace to collaborate with others
         </Typography>
@@ -120,7 +120,7 @@ export default function WorkspaceCreatePage() {
             disabled={submitting || !name.trim() || !slug.trim() || name.length > 64 || slug.length > 48}
             sx={{ alignSelf: 'flex-start', mt: 1 }}
           >
-            {submitting ? 'Creating…' : 'Create Workspace'}
+            {submitting ? 'Creating…' : 'Create workspace'}
           </Button>
         </Box>
       </Paper>

@@ -3,9 +3,10 @@ import { getNote, saveNote, type ObjectMetadata } from '@/api';
 import { useToast } from '@/hooks/useToast';
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, Button,
-  IconButton, Typography, CircularProgress, Box,
+  IconButton, Typography, CircularProgress,
 } from '@mui/material';
 import { X, Save } from 'lucide-react';
+import SectionSkeleton from '@/components/SectionSkeleton';
 
 interface Props {
   file: ObjectMetadata;
@@ -49,13 +50,11 @@ export default function NoteModal({ file, onClose }: Props) {
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
       <DialogTitle className="flex items-center justify-between">
         <span className="truncate pr-4">Note for &ldquo;{file.name}&rdquo;</span>
-        <IconButton size="small" onClick={onClose} edge="end"><X size={18} /></IconButton>
+        <IconButton size="small" aria-label="Close note" onClick={onClose} edge="end"><X size={18} /></IconButton>
       </DialogTitle>
       <DialogContent>
         {loading ? (
-          <Box className="flex justify-center py-8">
-            <CircularProgress />
-          </Box>
+          <SectionSkeleton label="Loading note" variant="panel" rows={5} />
         ) : (
           <>
             <TextField

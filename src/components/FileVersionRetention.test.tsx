@@ -3,19 +3,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { FileVersion, FileVersionRetention, WorkspaceFileVersionRetention } from '@/api';
-import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
-
-const currentVersion: FileVersion = {
-  id: 'current',
-  file_id: 'file-1',
-  version_number: 1,
-  size: 2048,
-  mime_type: 'text/plain',
-  checksum: 'checksum',
-  created_at: '2026-12-25T09:30:00Z',
-  is_current: true,
-};
+import type { FileVersionRetention, WorkspaceFileVersionRetention } from '@/api';
+import VersionRetentionPanel from '@/components/VersionRetentionPanel';
 
 function policy(overrides: Partial<FileVersionRetention> = {}): FileVersionRetention {
   return {
@@ -30,19 +19,14 @@ function policy(overrides: Partial<FileVersionRetention> = {}): FileVersionReten
   };
 }
 
-function renderDialog(
+function renderPanel(
   loadRetention?: () => Promise<FileVersionRetention>,
   updateRetention?: (seconds: number | null) => Promise<FileVersionRetention>,
 ) {
   return render(
-    <FileVersionHistoryDialog
-      open
-      fileName="report.pdf"
-      loadPage={vi.fn().mockResolvedValue({ versions: [currentVersion], next_cursor: undefined })}
-      loadRetention={loadRetention}
-      updateRetention={updateRetention}
-      downloadUrl={(versionId) => `/download/${versionId}`}
-      onClose={vi.fn()}
+    <VersionRetentionPanel
+      loadRetention={loadRetention ?? vi.fn().mockResolvedValue(policy())}
+      updateRetention={updateRetention ?? vi.fn().mockResolvedValue(policy())}
     />,
   );
 }
@@ -52,7 +36,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('FileVersionHistoryDialog retention', () => {
+describe('VersionRetentionPanel', () => {
   it.each([
     {
       name: 'plan',
@@ -78,7 +62,7 @@ describe('FileVersionHistoryDialog retention', () => {
     const loadRetention = vi.fn(() => new Promise<FileVersionRetention>((resolve) => {
       resolveLoad = resolve;
     }));
-    renderDialog(loadRetention, vi.fn());
+    renderPanel(loadRetention, vi.fn());
 
     expect(screen.getByText('Loading retention policy…')).toBeTruthy();
     await act(async () => resolveLoad(value));
@@ -98,7 +82,7 @@ describe('FileVersionHistoryDialog retention', () => {
     const updateRetention = vi.fn(() => new Promise<FileVersionRetention>((resolve) => {
       resolveSave = resolve;
     }));
-    renderDialog(
+    renderPanel(
       vi.fn().mockResolvedValue(policy({
         version_retention_seconds: 86400,
         version_retention_seconds_source: 'file',
@@ -134,7 +118,6 @@ describe('FileVersionHistoryDialog retention', () => {
     expect(within(section).getByText('Source: File override')).toBeTruthy();
     expect(within(section).getByText(/by admin-user-7/)).toBeTruthy();
     expect(section.querySelector('time')?.getAttribute('dateTime')).toBe('2026-12-25T11:05:00Z');
-    expect(screen.getByRole('list', { name: 'Version history for report.pdf' })).toBeTruthy();
   });
 
   it('clears an override to the inherited workspace policy', async () => {
@@ -162,7 +145,7 @@ describe('FileVersionHistoryDialog retention', () => {
       file_id: 'file-1',
       workspace_version_retention_seconds: 604800,
     } satisfies WorkspaceFileVersionRetention);
-    renderDialog(loadRetention, updateRetention);
+    renderPanel(loadRetention, updateRetention);
 
     const section = await screen.findByRole('region', { name: 'Version retention' });
     expect(within(section).getByText(
@@ -184,7 +167,7 @@ describe('FileVersionHistoryDialog retention', () => {
       version_retention_seconds_source: 'file',
       version_retention_seconds_override: 31536000,
     }));
-    renderDialog(
+    renderPanel(
       vi.fn().mockResolvedValue(policy({
         version_retention_seconds: 3601,
         version_retention_seconds_source: 'file',
@@ -216,7 +199,7 @@ describe('FileVersionHistoryDialog retention', () => {
   it('preserves the saved policy and draft after a failed update and allows retry', async () => {
     const user = userEvent.setup();
     const updateRetention = vi.fn().mockRejectedValue(new Error('Retention service unavailable'));
-    renderDialog(
+    renderPanel(
       vi.fn().mockResolvedValue(policy({
         version_retention_seconds: 3600,
         version_retention_seconds_source: 'file',
@@ -242,10 +225,17 @@ describe('FileVersionHistoryDialog retention', () => {
     expect(within(section).getByText(/by owner-user-1/)).toBeTruthy();
   });
 
-  it('does not load or render retention without both authorized callbacks', async () => {
-    renderDialog();
+  it('shows a recoverable load error', async () => {
+    const user = userEvent.setup();
+    const loadRetention = vi.fn()
+      .mockRejectedValueOnce(new Error('Retention unavailable'))
+      .mockResolvedValueOnce(policy());
 
-    expect(await screen.findByRole('list', { name: 'Version history for report.pdf' })).toBeTruthy();
-    expect(screen.queryByRole('region', { name: 'Version retention' })).toBeNull();
+    renderPanel(loadRetention, vi.fn());
+
+    expect(await screen.findByText('Retention unavailable')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Retry retention' }));
+    expect(await screen.findByRole('region', { name: 'Version retention' })).toBeTruthy();
+    expect(loadRetention).toHaveBeenCalledTimes(2);
   });
 });

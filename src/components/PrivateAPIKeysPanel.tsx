@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -25,6 +25,11 @@ import {
   Typography,
 } from '@mui/material';
 import { Check, Copy, Eye, EyeOff, KeyRound, Trash2 } from 'lucide-react';
+import AnimatedIconSwap from '@/components/AnimatedIconSwap';
+import SectionSkeleton from '@/components/SectionSkeleton';
+import FadeInContent from '@/components/FadeInContent';
+import AnimatedButtonContent from '@/components/AnimatedButtonContent';
+import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 import {
   createPrivateAPIKey,
   deletePrivateAPIKey,
@@ -88,6 +93,7 @@ export default function PrivateAPIKeysPanel() {
   const [apiKeys, setApiKeys] = useState<PrivateAPIKey[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [creationCompleted, setCreationCompleted] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<PrivateAPIKey | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null);
@@ -97,9 +103,14 @@ export default function PrivateAPIKeysPanel() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [selectedScopes, setSelectedScopes] = useState<string[]>(['private_files:read']);
+  const creationTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setSessionSecrets(readStoredSecrets());
+  }, []);
+
+  useEffect(() => () => {
+    if (creationTimerRef.current !== null) window.clearTimeout(creationTimerRef.current);
   }, []);
 
   useEffect(() => {
@@ -162,9 +173,13 @@ export default function PrivateAPIKeysPanel() {
         [created.id]: created.key,
       });
       setRevealedKeys((prev) => ({ ...prev, [created.id]: false }));
-      setName('');
-      setDescription('');
-      setSelectedScopes(['private_files:read']);
+      setCreationCompleted(true);
+      creationTimerRef.current = window.setTimeout(() => {
+        setName('');
+        setDescription('');
+        setSelectedScopes(['private_files:read']);
+        setCreationCompleted(false);
+      }, 1500);
       toast('success', 'Private API key created. Copy it now; plaintext is only available after creation.');
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to create private API key');
@@ -274,10 +289,20 @@ export default function PrivateAPIKeysPanel() {
             <Button
               type="submit"
               variant="contained"
-              disabled={creating || !name.trim() || selectedScopes.length === 0}
-              startIcon={creating ? <CircularProgress size={14} color="inherit" /> : <KeyRound size={15} />}
+              color={creationCompleted ? 'success' : 'primary'}
+              className={creationCompleted ? 'confirmation-pulse' : undefined}
+              disabled={creating || creationCompleted || !name.trim() || selectedScopes.length === 0}
             >
-              {creating ? 'Creating…' : 'Create API key'}
+              <AnimatedButtonContent
+                state={creating ? 'loading' : creationCompleted ? 'completed' : 'idle'}
+                minWidth={152}
+                icon={creating
+                  ? <CircularProgress size={14} color="inherit" />
+                  : creationCompleted
+                    ? <Check size={15} />
+                    : <KeyRound size={15} />}
+                label={creating ? 'Creating…' : creationCompleted ? 'Completed' : 'Create API key'}
+              />
             </Button>
           </Box>
         </Box>
@@ -296,16 +321,19 @@ export default function PrivateAPIKeysPanel() {
         </Box>
 
         {loading ? (
-          <Box className="flex items-center justify-center py-10">
-            <CircularProgress />
+          <Box sx={{ p: 2.5 }}>
+            <SectionSkeleton label="Loading private API keys" variant="table" rows={4} />
           </Box>
         ) : apiKeys.length === 0 ? (
-          <Box className="flex flex-col items-center py-12">
-            <KeyRound size={40} className="text-slate-400 mb-3" />
-            <Typography variant="body2" color="text.secondary">No private API keys yet</Typography>
-          </Box>
+          <FadeInContent>
+            <Box className="flex flex-col items-center py-12">
+              <KeyRound size={40} className="text-slate-400 mb-3" />
+              <Typography variant="body2" color="text.secondary">No private API keys yet</Typography>
+            </Box>
+          </FadeInContent>
         ) : (
-          <TableContainer>
+          <FadeInContent>
+            <TableContainer>
             <Table size="small" sx={{ minWidth: 760 }}>
               <TableHead>
                 <TableRow>
@@ -356,24 +384,30 @@ export default function PrivateAPIKeysPanel() {
                             size="small"
                             value={isRevealed ? secret : maskSecret(secret)}
                             slotProps={{
-                              input: {
-                                readOnly: true,
-                                endAdornment: (
+                            input: {
+                              readOnly: true,
+                              'aria-label': `Plaintext API key for ${apiKey.name}`,
+                              endAdornment: (
                                   <InputAdornment position="end">
                                     <Box className="flex items-center gap-1">
                                       <Tooltip title={isRevealed ? 'Hide plaintext' : 'Reveal plaintext'}>
                                         <IconButton
                                           size="small"
+                                          aria-label={isRevealed ? `Hide plaintext for ${apiKey.name}` : `Reveal plaintext for ${apiKey.name}`}
                                           onClick={() =>
                                             setRevealedKeys((prev) => ({ ...prev, [apiKey.id]: !prev[apiKey.id] }))
                                           }
                                         >
-                                          {isRevealed ? <EyeOff size={16} /> : <Eye size={16} />}
+                                          <AnimatedIconSwap state={isRevealed ? 'hidden' : 'visible'} size={16}>
+                                            {isRevealed ? <EyeOff size={16} /> : <Eye size={16} />}
+                                          </AnimatedIconSwap>
                                         </IconButton>
                                       </Tooltip>
                                       <Tooltip title={copiedKeyId === apiKey.id ? 'Copied' : 'Copy plaintext'}>
-                                        <IconButton size="small" onClick={() => handleCopy(apiKey.id)}>
-                                          {copiedKeyId === apiKey.id ? <Check size={16} /> : <Copy size={16} />}
+                                        <IconButton size="small" aria-label={`Copy plaintext for ${apiKey.name}`} onClick={() => handleCopy(apiKey.id)}>
+                                          <AnimatedIconSwap state={copiedKeyId === apiKey.id ? 'copied' : 'copy'} size={16}>
+                                            {copiedKeyId === apiKey.id ? <Check size={16} /> : <Copy size={16} />}
+                                          </AnimatedIconSwap>
                                         </IconButton>
                                       </Tooltip>
                                     </Box>
@@ -384,7 +418,12 @@ export default function PrivateAPIKeysPanel() {
                           />
                         ) : (
                           <Box>
-                            <TextField fullWidth size="small" value="Unavailable after creation" slotProps={{ input: { readOnly: true } }} />
+                            <TextField
+                              fullWidth
+                              size="small"
+                              value="Unavailable after creation"
+                              slotProps={{ input: { readOnly: true, 'aria-label': `Plaintext API key for ${apiKey.name}` } }}
+                            />
                             <Typography variant="caption" color="text.secondary">
                               Create a new key to test reveal and copy in plaintext.
                             </Typography>
@@ -393,7 +432,7 @@ export default function PrivateAPIKeysPanel() {
                       </TableCell>
                       <TableCell align="right">
                         <Tooltip title="Revoke API key">
-                          <IconButton color="error" size="small" onClick={() => setDeleteTarget(apiKey)}>
+                          <IconButton color="error" size="small" aria-label={`Revoke API key ${apiKey.name}`} onClick={() => setDeleteTarget(apiKey)}>
                             <Trash2 size={15} />
                           </IconButton>
                         </Tooltip>
@@ -403,7 +442,8 @@ export default function PrivateAPIKeysPanel() {
                 })}
               </TableBody>
             </Table>
-          </TableContainer>
+            </TableContainer>
+          </FadeInContent>
         )}
       </Paper>
 
@@ -415,12 +455,20 @@ export default function PrivateAPIKeysPanel() {
               ? `This will revoke "${deleteTarget.name}" and remove it from your private-storage automation.`
               : ''}
           </Typography>
+          <Typography id="revoke-private-key-help" variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
+            Press and hold the revoke button until the fill completes.
+          </Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancel</Button>
-          <Button color="error" variant="contained" onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Revoking…' : 'Revoke'}
-          </Button>
+          <HoldToConfirmButton
+            label="Hold to revoke"
+            holdingLabel="Keep holding…"
+            confirmingLabel="Revoking…"
+            busy={deleting}
+            describedBy="revoke-private-key-help"
+            onConfirm={() => void handleDelete()}
+          />
         </DialogActions>
       </Dialog>
     </Box>

@@ -198,17 +198,17 @@ export default function UploadsPanel({ compact = false }: { compact?: boolean })
                 </Box>
                 <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }}>
                   {canRetry && (
-                    <IconButton size="small" onClick={() => retryUpload(item.id)}>
+                    <IconButton size="small" aria-label={`Retry upload ${item.fileName}`} onClick={() => retryUpload(item.id)}>
                       <RotateCcw size={16} />
                     </IconButton>
                   )}
                   {canCancel && (
-                    <IconButton size="small" onClick={() => cancelUpload(item.id)}>
+                    <IconButton size="small" aria-label={`Cancel upload ${item.fileName}`} onClick={() => cancelUpload(item.id)}>
                       <X size={16} />
                     </IconButton>
                   )}
                   {canRemove && (
-                    <IconButton size="small" onClick={() => removeUpload(item.id)}>
+                    <IconButton size="small" aria-label={`Remove upload ${item.fileName}`} onClick={() => removeUpload(item.id)}>
                       <Trash2 size={16} />
                     </IconButton>
                   )}

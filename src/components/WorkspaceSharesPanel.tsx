@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Box,
-  Button,
   Chip,
-  CircularProgress,
   Paper,
   Table,
   TableBody,
@@ -13,8 +11,11 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { RefreshCw, Share2, Trash2 } from 'lucide-react';
+import { Share2, Trash2 } from 'lucide-react';
 import { listWorkspaceShares, revokeWorkspaceShare, type WorkspaceShare } from '@/api';
+import RefreshButton from '@/components/RefreshButton';
+import SectionSkeleton from '@/components/SectionSkeleton';
+import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 import { useToast } from '@/hooks/useToast';
 import { formatDateFull } from '@/lib/utils';
 
@@ -78,19 +79,11 @@ export default function WorkspaceSharesPanel({ workspaceId }: Props) {
             Active links created by members with sharing permission.
           </Typography>
         </Box>
-        <Button
-          variant="outlined"
-          size="small"
-          startIcon={<RefreshCw size={14} />}
-          onClick={() => void loadShares()}
-          disabled={loading}
-        >
-          Refresh
-        </Button>
+        <RefreshButton label="Refresh workspace shares" onClick={() => void loadShares()} busy={loading} />
       </Box>
 
       {loading ? (
-        <Box className="flex justify-center py-16"><CircularProgress /></Box>
+        <SectionSkeleton label="Loading workspace shares" variant="table" rows={4} />
       ) : shares.length === 0 ? (
         <Paper variant="outlined" className="flex flex-col items-center py-16 text-center">
           <Share2 size={44} className="text-slate-400 mb-3" />
@@ -139,19 +132,17 @@ export default function WorkspaceSharesPanel({ workspaceId }: Props) {
                     {formatDateFull(share.expires_at)}
                   </TableCell>
                   <TableCell align="right">
-                    <Button
-                      size="small"
-                      color="error"
-                      variant="outlined"
-                      disabled={revoking === share.id}
-                      onClick={() => void handleRevoke(share)}
-                      startIcon={revoking === share.id
-                        ? <CircularProgress size={12} color="inherit" />
-                        : <Trash2 size={14} />}
-                      aria-label={`Revoke share for ${share.file_name}`}
-                    >
-                      {revoking === share.id ? 'Revoking…' : 'Revoke'}
-                    </Button>
+                      <HoldToConfirmButton
+                        size="small"
+                        idleVariant="outlined"
+                        idleIcon={<Trash2 size={14} />}
+                        label="Revoke"
+                        holdingLabel="Hold to revoke"
+                        confirmingLabel="Revoking…"
+                      busy={revoking === share.id}
+                      ariaLabel={`Revoke share for ${share.file_name}`}
+                      onConfirm={() => void handleRevoke(share)}
+                    />
                   </TableCell>
                 </TableRow>
               ))}

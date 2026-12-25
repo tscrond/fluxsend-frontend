@@ -6,7 +6,7 @@ import {
 } from '@mui/material';
 import {
   HardDrive, LayoutGrid, Folder, ArrowLeft,
-  CloudUpload, ChevronRight, X,
+  CloudUpload, ChevronRight, X, Check,
 } from 'lucide-react';
 import {
   getFolders, getWorkspaceFilesTree,
@@ -14,6 +14,8 @@ import {
 } from '@/api';
 import { useUploadManager } from '@/hooks/useUploadManager';
 import { formatBytes } from '@/lib/utils';
+import SectionSkeleton from '@/components/SectionSkeleton';
+import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 
 interface PendingFile {
   id: number;
@@ -71,10 +73,16 @@ export default function GlobalDragUpload() {
 
   // ── Step 3: upload ─────────────────────────────────────────────────────────
   const [queue, setQueue] = useState<PendingFile[]>([]);
+  const [uploadCompleted, setUploadCompleted] = useState(false);
+  const uploadTimerRef = useRef<number | null>(null);
   const { enqueueUploads, openDrawer } = useUploadManager();
 
   const isWs = destType === 'workspace';
   const segments = getSegments(folderPath, isWs);
+
+  useEffect(() => () => {
+    if (uploadTimerRef.current !== null) window.clearTimeout(uploadTimerRef.current);
+  }, []);
 
   // ── Window drag listeners ──────────────────────────────────────────────────
   useEffect(() => {
@@ -198,7 +206,7 @@ export default function GlobalDragUpload() {
 
   // ── Upload ─────────────────────────────────────────────────────────────────
   const handleUpload = useCallback(() => {
-    if (queue.length === 0) return;
+    if (queue.length === 0 || uploadCompleted) return;
 
     if (destType === 'personal') {
       enqueueUploads({
@@ -219,9 +227,10 @@ export default function GlobalDragUpload() {
       });
     }
 
-    openDrawer();
-    setOpen(false);
-    setTimeout(() => {
+    setUploadCompleted(true);
+    uploadTimerRef.current = window.setTimeout(() => {
+      openDrawer();
+      setOpen(false);
       setStep('destination');
       setDestType(null);
       setSelectedWs(null);
@@ -229,11 +238,13 @@ export default function GlobalDragUpload() {
       setPathInput('');
       setFolders([]);
       setQueue([]);
-    }, 300);
-  }, [destType, enqueueUploads, folderPath, openDrawer, queue, selectedWs]);
+      setUploadCompleted(false);
+    }, 650);
+  }, [destType, enqueueUploads, folderPath, openDrawer, queue, selectedWs, uploadCompleted]);
 
   // ── Close / reset ──────────────────────────────────────────────────────────
   const handleClose = () => {
+    if (uploadCompleted) return;
     setOpen(false);
     setTimeout(() => {
       setStep('destination');
@@ -324,11 +335,11 @@ export default function GlobalDragUpload() {
             <DialogTitle sx={{ pb: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span>Where to upload?</span>
-                <IconButton size="small" onClick={handleClose} edge="end">
+                <IconButton size="small" aria-label="Close upload dialog" onClick={handleClose} edge="end">
                   <X size={18} />
                 </IconButton>
               </Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontWeight: 400 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                 {queue.length} file{queue.length !== 1 ? 's' : ''} ready
               </Typography>
             </DialogTitle>
@@ -360,8 +371,8 @@ export default function GlobalDragUpload() {
               {/* Workspace list */}
               {destType === 'workspace' && (
                 loadingWs ? (
-                  <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
-                    <CircularProgress size={24} />
+                  <Box sx={{ py: 2 }}>
+                    <SectionSkeleton label="Loading workspaces" variant="panel" rows={2} showHeading={false} />
                   </Box>
                 ) : workspaces.length === 0 ? (
                   <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
@@ -415,12 +426,12 @@ export default function GlobalDragUpload() {
           <>
             <DialogTitle sx={{ pb: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <IconButton size="small" onClick={goBack} edge="start">
+                <IconButton size="small" aria-label="Go back" onClick={goBack} edge="start">
                   <ArrowLeft size={16} />
                 </IconButton>
                 <span>Choose destination folder</span>
               </Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontWeight: 400, pl: '36px' }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, pl: '36px' }}>
                 {destType === 'personal' ? 'Personal Storage' : selectedWs?.name}
               </Typography>
             </DialogTitle>
@@ -466,8 +477,8 @@ export default function GlobalDragUpload() {
                 }}
               >
                 {loadingFolders ? (
-                  <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}>
-                    <CircularProgress size={24} />
+                  <Box sx={{ p: 2 }}>
+                    <SectionSkeleton label="Loading folders" variant="panel" rows={3} showHeading={false} />
                   </Box>
                 ) : folders.length === 0 ? (
                   <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 5, gap: 1 }}>
@@ -546,12 +557,12 @@ export default function GlobalDragUpload() {
           <>
             <DialogTitle sx={{ pb: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <IconButton size="small" onClick={goBack} edge="start">
+                <IconButton size="small" aria-label="Go back" onClick={goBack} edge="start">
                   <ArrowLeft size={16} />
                 </IconButton>
                 <span>Queue {queue.length} file{queue.length !== 1 ? 's' : ''}</span>
               </Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontWeight: 400, pl: '36px' }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, pl: '36px' }}>
                 → {destSummary || 'Root'}
               </Typography>
             </DialogTitle>
@@ -579,6 +590,7 @@ export default function GlobalDragUpload() {
 
                     <IconButton
                       size="small"
+                      aria-label={`Remove ${item.file.name} from upload queue`}
                       onClick={() => setQueue((prev) => prev.filter((entry) => entry.id !== item.id))}
                     >
                       <X size={14} />
@@ -589,11 +601,21 @@ export default function GlobalDragUpload() {
             </DialogContent>
 
             <DialogActions sx={{ px: 3, pb: 2.5 }}>
-              <Button onClick={handleClose} variant="text">
+              <Button onClick={handleClose} variant="text" disabled={uploadCompleted}>
                 Cancel
               </Button>
-              <Button onClick={handleUpload} variant="contained" disabled={queue.length === 0}>
-                Start background uploads
+              <Button
+                onClick={handleUpload}
+                variant="contained"
+                className={uploadCompleted ? 'confirmation-pulse' : undefined}
+                disabled={queue.length === 0 || uploadCompleted}
+              >
+                <AnimatedButtonContent
+                  state={uploadCompleted ? 'completed' : 'idle'}
+                  minWidth={224}
+                  icon={uploadCompleted ? <Check size={15} /> : <CloudUpload size={15} />}
+                  label={uploadCompleted ? 'Completed' : 'Start background uploads'}
+                />
               </Button>
             </DialogActions>
           </>

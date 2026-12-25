@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Alert, Box, Button, CircularProgress, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Button, Skeleton, Stack, TextField, Typography } from '@mui/material';
 import { ApiError, verifyPasswordReset } from '@/api';
+import AuthStatusPage from '@/components/AuthStatusPage';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -87,82 +88,47 @@ export default function PasswordResetVerifyPage() {
   }
 
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        px: 2,
-        background: 'linear-gradient(180deg, #0b1220 0%, #111827 100%)',
-      }}
-    >
-      <Paper
-        variant="outlined"
-        sx={{
-          width: '100%',
-          maxWidth: 560,
-          p: 4,
-          borderColor: '#334155',
-          bgcolor: 'rgba(15,23,42,0.92)',
-          color: '#e5e7eb',
-        }}
-      >
-        <Stack spacing={2}>
-          <Typography variant="h5" sx={{ fontWeight: 800 }}>
-            Reset Password
-          </Typography>
-
-          {(phase === 'verifying' || phase === 'resetting') && (
-            <CircularProgress size={24} sx={{ color: '#818cf8' }} />
-          )}
-
-          <Typography variant="body1" sx={{ color: '#cbd5e1' }}>
-            {message}
-          </Typography>
-
-          {phase === 'ready' && (
-            <Stack component="form" spacing={2} onSubmit={handleSubmit}>
-              <TextField
-                label="Email"
-                type="email"
-                value={email}
-                disabled
-                fullWidth
-              />
-              <TextField
-                label="New password"
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                autoComplete="new-password"
-                fullWidth
-              />
-              <TextField
-                label="Confirm password"
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                autoComplete="new-password"
-                fullWidth
-              />
-              <Button type="submit" variant="contained" size="large">
-                Update password
-              </Button>
-            </Stack>
-          )}
-
-          {phase === 'error' && (
-            <Alert severity="error">
-              {message}
-            </Alert>
-          )}
-
-          <Button component={RouterLink} to="/login" variant="outlined">
-            Back to login
-          </Button>
-        </Stack>
-      </Paper>
-    </Box>
+    <AuthStatusPage title="Reset your password">
+      <Stack spacing={2}>
+        {(phase === 'verifying' || phase === 'resetting') && <Skeleton variant="rounded" width={220} height={28} />}
+        <Typography role="status" aria-live="polite" color="text.secondary">
+          {message}
+        </Typography>
+        {phase === 'ready' && (
+          <Stack component="form" spacing={2} onSubmit={handleSubmit}>
+            <TextField
+              label="Email"
+              type="email"
+              value={email}
+              disabled
+              fullWidth
+            />
+            <TextField
+              label="New password"
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              autoComplete="new-password"
+              fullWidth
+            />
+            <TextField
+              label="Confirm password"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              autoComplete="new-password"
+              fullWidth
+            />
+            <Button type="submit" variant="contained" size="large">
+              Update password
+            </Button>
+          </Stack>
+        )}
+        {phase === 'error' && <Alert severity="error">{message}</Alert>}
+        <Button component={RouterLink} to="/login" variant="outlined">
+          Back to login
+        </Button>
+      </Stack>
+    </AuthStatusPage>
   );
 }

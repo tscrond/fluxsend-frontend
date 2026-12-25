@@ -3,31 +3,8 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { FileVersion, VersionOperation, VersionOperationPage } from '@/api';
-import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
-
-const versions: FileVersion[] = [
-  {
-    id: 'current',
-    file_id: '42',
-    version_number: 2,
-    size: 10,
-    mime_type: 'text/plain',
-    checksum: 'new',
-    created_at: '2026-12-25T11:00:00Z',
-    is_current: true,
-  },
-  {
-    id: 'old',
-    file_id: '42',
-    version_number: 1,
-    size: 10,
-    mime_type: 'text/plain',
-    checksum: 'old',
-    created_at: '2026-12-24T11:00:00Z',
-    is_current: false,
-  },
-];
+import type { VersionOperation, VersionOperationPage } from '@/api';
+import VersionActivityPanel from '@/components/VersionActivityPanel';
 
 function operation(overrides: Partial<VersionOperation>): VersionOperation {
   return {
@@ -49,17 +26,11 @@ function operation(overrides: Partial<VersionOperation>): VersionOperation {
 
 function renderActivity(
   loadOperations: (cursor?: string) => Promise<VersionOperationPage>,
-  extra: Partial<React.ComponentProps<typeof FileVersionHistoryDialog>> = {},
 ) {
   return render(
-    <FileVersionHistoryDialog
-      open
+    <VersionActivityPanel
       fileName="report.pdf"
-      loadPage={vi.fn().mockResolvedValue({ versions })}
       loadOperations={loadOperations}
-      downloadUrl={(versionId) => `/download/${versionId}`}
-      onClose={vi.fn()}
-      {...extra}
     />,
   );
 }
@@ -73,7 +44,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('FileVersionHistoryDialog activity', () => {
+describe('VersionActivityPanel', () => {
   it('renders newest-first human-readable activity without exposing detail payloads', async () => {
     const newest = operation({
       id: 'newest',
@@ -131,7 +102,7 @@ describe('FileVersionHistoryDialog activity', () => {
     expect(within(activity).queryByRole('button', { name: 'Load older activity' })).toBeNull();
   });
 
-  it('shows loading and empty states independently of versions', async () => {
+  it('shows loading and empty states', async () => {
     let resolveFirst!: (page: VersionOperationPage) => void;
     const loadOperations = vi.fn()
       .mockImplementationOnce(() => new Promise<VersionOperationPage>((resolve) => {
@@ -143,7 +114,6 @@ describe('FileVersionHistoryDialog activity', () => {
     expect(screen.getByText('Loading activity…')).toBeTruthy();
     resolveFirst({ operations: [], next_cursor: undefined });
     expect(await screen.findByText('No recorded activity yet.')).toBeTruthy();
-    expect(screen.getByRole('list', { name: 'Version history for report.pdf' })).toBeTruthy();
   });
 
   it('offers an activity-only retry after a load error', async () => {
@@ -160,18 +130,4 @@ describe('FileVersionHistoryDialog activity', () => {
     expect(loadOperations).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps existing version controls intact while activity stays read-only', async () => {
-    const loadOperations = vi.fn().mockResolvedValue({ operations: [operation({})], next_cursor: undefined });
-    const deleteVersion = vi.fn().mockResolvedValue(undefined);
-    renderActivity(loadOperations, {
-      deleteVersion,
-      updateVersionComment: vi.fn().mockResolvedValue(undefined),
-    });
-
-    const activity = await findActivity();
-    expect(within(activity).queryByRole('button', { name: /delete|restore|comment/i })).toBeNull();
-    const history = await screen.findByRole('list', { name: 'Version history for report.pdf' });
-    expect(within(history).getByRole('button', { name: 'Delete version 1' })).toBeTruthy();
-    expect(within(history).getByRole('button', { name: 'Add comment for version 1' })).toBeTruthy();
-  });
 });

@@ -3,7 +3,8 @@ import { getReceivedFiles, getSharedDownloadUrl, markReceivedSeen, type SharedFi
 import { useToast } from '@/hooks/useToast';
 import { formatBytes, formatDateFull, isExpired, getFileIcon } from '@/lib/utils';
 import ReceivedFilePreviewDrawer from '@/components/ReceivedFilePreviewDrawer';
-import { Paper, Typography, Chip, Button, CircularProgress, Box } from '@mui/material';
+import PageLoadingState from '@/components/PageLoadingState';
+import { Paper, Typography, Chip, Button, Box } from '@mui/material';
 import { Inbox, Download, Clock, Eye, Lock } from 'lucide-react';
 
 export default function ReceivedPage() {
@@ -34,17 +35,13 @@ export default function ReceivedPage() {
   }, [toast]);
 
   if (loading) {
-    return (
-      <Box className="flex items-center justify-center py-20">
-        <CircularProgress />
-      </Box>
-    );
+    return <PageLoadingState label="Loading received files" variant="cards" />;
   }
 
   return (
     <div>
       <div className="mb-6">
-        <Typography variant="h5" fontWeight={700}>Received Files</Typography>
+        <Typography variant="h4" component="h1">Received files</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           Files others have shared with you
         </Typography>
@@ -52,7 +49,7 @@ export default function ReceivedPage() {
 
       {files.length === 0 ? (
         <Paper variant="outlined" className="flex flex-col items-center py-16 text-center">
-          <Inbox size={48} className="text-slate-400 mb-4" />
+          <Box component="span" sx={{ display: 'inline-flex', color: 'text.secondary', mb: 2 }}><Inbox size={48} /></Box>
           <Typography variant="subtitle1" fontWeight={600}>No files received</Typography>
           <Typography variant="body2" color="text.secondary">Files shared with you will appear here</Typography>
         </Paper>
@@ -65,8 +62,8 @@ export default function ReceivedPage() {
               <Paper
                 key={`${file.sharing_token}-${idx}`}
                 variant="outlined"
-                className="p-5 hover:shadow-md transition-shadow"
-                sx={unseen ? { borderColor: 'primary.main', borderWidth: 2 } : undefined}
+                className="surface-card p-5"
+                sx={unseen ? { borderColor: 'primary.main', borderWidth: 2, '&:hover': { borderColor: 'primary.main' } } : undefined}
               >
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-2xl">{getFileIcon(file.file_type)}</span>
@@ -84,15 +81,15 @@ export default function ReceivedPage() {
                 <Typography variant="subtitle2" className="truncate" sx={{ mb: 1 }}>
                   {file.file_name}
                 </Typography>
-                <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-1">
+                <Box className="flex items-center gap-1.5 text-xs mb-1" sx={{ color: 'text.secondary' }}>
                   <span>{formatBytes(file.size)}</span>
                   <span>·</span>
                   <span>From: {file.shared_by}</span>
-                </div>
-                <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                </Box>
+                <Box className="flex items-center gap-1.5 text-xs" sx={{ color: 'text.secondary' }}>
                   <Clock size={12} />
                   <span>Expires: {formatDateFull(file.expires_at)}</span>
-                </div>
+                </Box>
                 {!expired && (
                   <div className="flex items-center gap-2 mt-2">
                     {file.password_protected ? (

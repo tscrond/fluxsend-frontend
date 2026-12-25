@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Alert,
   Button,
@@ -18,6 +19,8 @@ import {
   Typography,
 } from '@mui/material';
 import { Check, Copy, Eye, EyeOff, Send, X } from 'lucide-react';
+import AnimatedIconSwap from '@/components/AnimatedIconSwap';
+import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 import {
   createWorkspaceShare,
   getWorkspaceFileVersions,
@@ -56,9 +59,17 @@ export default function WorkspaceShareModal({ workspaceId, file, onClose }: Prop
   const [versionsLoading, setVersionsLoading] = useState(true);
   const [versionsError, setVersionsError] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [creationCompleted, setCreationCompleted] = useState(false);
+  const [showResult, setShowResult] = useState(false);
   const [result, setResult] = useState<WorkspaceShare | null>(null);
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
+  const reduceMotion = useReducedMotion();
+  const resultTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (resultTimerRef.current !== null) window.clearTimeout(resultTimerRef.current);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -120,6 +131,8 @@ export default function WorkspaceShareModal({ workspaceId, file, onClose }: Prop
         ...(versionTarget.pinnedVersionId ? { version_id: versionTarget.pinnedVersionId } : {}),
       });
       setResult(created);
+      setCreationCompleted(true);
+      resultTimerRef.current = window.setTimeout(() => setShowResult(true), 650);
       setCopied(false);
       toast('success', created.target === 'pinned' ? 'Pinned workspace share created' : 'Workspace share created');
     } catch (error) {
@@ -145,7 +158,16 @@ export default function WorkspaceShareModal({ workspaceId, file, onClose }: Prop
         </IconButton>
       </DialogTitle>
 
-      {result ? (
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={showResult ? 'result' : 'form'}
+          initial={reduceMotion ? false : { opacity: 0, y: 5 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+          transition={reduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
+          style={{ willChange: reduceMotion ? undefined : 'transform, opacity' }}
+        >
+      {showResult && result ? (
         <>
           <DialogContent className="flex flex-col gap-3">
             <Alert severity="success" role="status">
@@ -189,10 +211,15 @@ export default function WorkspaceShareModal({ workspaceId, file, onClose }: Prop
                     <InputAdornment position="end">
                       <Button
                         size="small"
+                        className={copied ? 'confirmation-pulse' : undefined}
                         onClick={copyLink}
-                        startIcon={copied ? <Check size={14} /> : <Copy size={14} />}
                       >
-                        {copied ? 'Copied' : 'Copy'}
+                        <AnimatedButtonContent
+                          state={copied ? 'copied' : 'copy'}
+                          minWidth={76}
+                          icon={copied ? <Check size={14} /> : <Copy size={14} />}
+                          label={copied ? 'Copied' : 'Copy'}
+                        />
                       </Button>
                     </InputAdornment>
                   ),
@@ -283,7 +310,9 @@ export default function WorkspaceShareModal({ workspaceId, file, onClose }: Prop
                         edge="end"
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
                       >
-                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        <AnimatedIconSwap state={showPassword ? 'hidden' : 'visible'} size={16}>
+                          {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </AnimatedIconSwap>
                       </IconButton>
                     </InputAdornment>
                   ),
@@ -296,14 +325,25 @@ export default function WorkspaceShareModal({ workspaceId, file, onClose }: Prop
             <Button
               type="submit"
               variant="contained"
-              disabled={loading || memberMissing || !versionTarget.valid}
-              startIcon={loading ? <CircularProgress size={14} color="inherit" /> : <Send size={14} />}
+              className={creationCompleted ? 'confirmation-pulse' : undefined}
+              disabled={loading || creationCompleted || memberMissing || !versionTarget.valid}
             >
-              {loading ? 'Creating…' : 'Create share'}
+              <AnimatedButtonContent
+                state={loading ? 'loading' : creationCompleted ? 'completed' : 'idle'}
+                minWidth={152}
+                icon={loading
+                  ? <CircularProgress size={14} color="inherit" />
+                  : creationCompleted
+                    ? <Check size={14} />
+                    : <Send size={14} />}
+                label={loading ? 'Creating…' : creationCompleted ? 'Completed' : 'Create share'}
+              />
             </Button>
           </DialogActions>
         </form>
       )}
+        </motion.div>
+      </AnimatePresence>
     </Dialog>
   );
 }

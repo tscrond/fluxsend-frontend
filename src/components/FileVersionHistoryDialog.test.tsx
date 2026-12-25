@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type FileVersion } from '@/api';
 import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
@@ -58,6 +59,33 @@ async function waitForDialogToClose(titleId: string) {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+describe('FileVersionHistoryDialog navigation', () => {
+  it('keeps quick history controls separate from retention and activity', async () => {
+    const current = version({ id: 'current-id', version_number: 2, is_current: true });
+    const older = version({ id: 'old-id', version_number: 1 });
+    render(
+      <MemoryRouter>
+        <FileVersionHistoryDialog
+          open
+          fileName="report.pdf"
+          loadPage={vi.fn().mockResolvedValue({ versions: [current, older], next_cursor: undefined })}
+          downloadUrl={(versionId) => `/download/${versionId}`}
+          deleteVersion={vi.fn()}
+          updateVersionComment={vi.fn()}
+          manageVersioningHref="/versioning?scope=personal&file=42"
+          onClose={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(await findHistory()).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open Versioning' }).getAttribute('href'))
+      .toBe('/versioning?scope=personal&file=42');
+    expect(screen.queryByRole('region', { name: 'Version retention' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Version activity for report.pdf' })).toBeNull();
+  });
 });
 
 describe('FileVersionHistoryDialog deletion', () => {

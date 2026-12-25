@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Alert,
   Box,
   Button,
-  CircularProgress,
   FormControl,
   InputLabel,
   MenuItem,
@@ -17,6 +17,7 @@ import { BookOpen } from 'lucide-react';
 import { listWorkspaces, type Workspace } from '@/api';
 import WorkspaceAPIKeysPanel from '@/components/WorkspaceAPIKeysPanel';
 import PrivateAPIKeysPanel from '@/components/PrivateAPIKeysPanel';
+import SectionSkeleton from '@/components/SectionSkeleton';
 import { useToast } from '@/hooks/useToast';
 
 type APIKeyMode = 'personal' | 'workspace';
@@ -31,6 +32,7 @@ export default function PrivateAPIKeysPage() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [loadingWorkspaces, setLoadingWorkspaces] = useState(true);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState('');
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     let cancelled = false;
@@ -81,7 +83,7 @@ export default function PrivateAPIKeysPage() {
     <div>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Typography variant="h5" fontWeight={700}>API Keys</Typography>
+          <Typography variant="h4" component="h1">API keys</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             Manage personal keys and workspace keys from one place.
           </Typography>
@@ -110,9 +112,18 @@ export default function PrivateAPIKeysPage() {
         <Tab value="workspace" label="Workspace" />
       </Tabs>
 
-      {mode === 'personal' ? (
-        <PrivateAPIKeysPanel />
-      ) : (
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={mode}
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+          transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+          style={{ willChange: reduceMotion ? undefined : 'transform, opacity' }}
+        >
+          {mode === 'personal' ? (
+            <PrivateAPIKeysPanel />
+          ) : (
         <Box className="flex flex-col gap-4">
         <Alert severity="info">
           Plaintext API key values are only returned when the key is created. This page can reveal and copy keys created in the current browser session; older keys remain manageable, but their plaintext cannot be recovered from the current backend.
@@ -123,9 +134,7 @@ export default function PrivateAPIKeysPage() {
             </Typography>
 
             {loadingWorkspaces ? (
-              <Box className="flex items-center justify-center py-6">
-                <CircularProgress size={24} />
-              </Box>
+              <SectionSkeleton label="Loading workspaces" variant="panel" rows={2} />
             ) : manageableWorkspaces.length === 0 ? (
               <Alert severity="info">
                 You can manage workspace API keys only in workspaces where your role is owner or admin.
@@ -156,7 +165,9 @@ export default function PrivateAPIKeysPage() {
 
           {selectedWorkspace && <WorkspaceAPIKeysPanel workspaceId={selectedWorkspace.workspace_id} />}
         </Box>
-      )}
+          )}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

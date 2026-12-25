@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { shareFiles } from '@/api';
 import { useToast } from '@/hooks/useToast';
 import { usePersonalFileVersions } from '@/hooks/usePersonalFileVersions';
 import ShareVersionField from '@/components/ShareVersionField';
+import AnimatedIconSwap from '@/components/AnimatedIconSwap';
+import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 import { resolveShareVersionTarget } from '@/lib/shareVersions';
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, Button, IconButton,
@@ -33,10 +36,14 @@ export default function ShareModal({ files, onClose }: Props) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [creationCompleted, setCreationCompleted] = useState(false);
+  const [showShareLinks, setShowShareLinks] = useState(false);
   const [shareLinks, setShareLinks] = useState<ShareLink[] | null>(null);
   const [selectedVersionId, setSelectedVersionId] = useState('');
   const [shareVersionCopy, setShareVersionCopy] = useState('');
   const { toast } = useToast();
+  const reduceMotion = useReducedMotion();
+  const resultTimerRef = useRef<number | null>(null);
 
   const isSingle = files.length === 1;
   const versionFileId = isSingle ? files[0]?.id : undefined;
@@ -48,6 +55,10 @@ export default function ShareModal({ files, onClose }: Props) {
     loading: versionData.loading,
     loadError: versionData.error,
   });
+
+  useEffect(() => () => {
+    if (resultTimerRef.current !== null) window.clearTimeout(resultTimerRef.current);
+  }, []);
 
   const handleShare = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,6 +86,8 @@ export default function ShareModal({ files, onClose }: Props) {
             copied: false,
           })),
         );
+        setCreationCompleted(true);
+        resultTimerRef.current = window.setTimeout(() => setShowShareLinks(true), 650);
         toast('success', isSingle ? 'File shared successfully' : `${res.sharing_info.length} files shared successfully`);
       }
     } catch (err) {
@@ -121,10 +134,19 @@ export default function ShareModal({ files, onClose }: Props) {
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
       <DialogTitle className="flex items-center justify-between">
         <span className="truncate pr-4">{title}</span>
-        <IconButton size="small" onClick={onClose} edge="end"><X size={18} /></IconButton>
+        <IconButton size="small" aria-label="Close share dialog" onClick={onClose} edge="end"><X size={18} /></IconButton>
       </DialogTitle>
 
-      {shareLinks ? (
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={showShareLinks ? 'result' : 'form'}
+          initial={reduceMotion ? false : { opacity: 0, y: 5 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+          transition={reduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
+          style={{ willChange: reduceMotion ? undefined : 'transform, opacity' }}
+        >
+      {showShareLinks && shareLinks ? (
         <>
           <DialogContent>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
@@ -152,10 +174,15 @@ export default function ShareModal({ files, onClose }: Props) {
                           <InputAdornment position="end">
                             <Button
                               size="small"
+                              className={link.copied ? 'confirmation-pulse' : undefined}
                               onClick={() => copyLink(i)}
-                              startIcon={link.copied ? <Check size={14} /> : <Copy size={14} />}
                             >
-                              {link.copied ? 'Copied' : 'Copy'}
+                              <AnimatedButtonContent
+                                state={link.copied ? 'copied' : 'copy'}
+                                minWidth={76}
+                                icon={link.copied ? <Check size={14} /> : <Copy size={14} />}
+                                label={link.copied ? 'Copied' : 'Copy'}
+                              />
                             </Button>
                           </InputAdornment>
                         ),
@@ -228,8 +255,15 @@ export default function ShareModal({ files, onClose }: Props) {
                 input: {
                   endAdornment: (
                     <InputAdornment position="end">
-                      <IconButton size="small" onClick={() => setShowPassword((v) => !v)} edge="end">
-                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      <IconButton
+                        size="small"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        onClick={() => setShowPassword((v) => !v)}
+                        edge="end"
+                      >
+                        <AnimatedIconSwap state={showPassword ? 'hidden' : 'visible'} size={16}>
+                          {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </AnimatedIconSwap>
                       </IconButton>
                     </InputAdornment>
                   ),
@@ -247,14 +281,25 @@ export default function ShareModal({ files, onClose }: Props) {
             <Button
               type="submit"
               variant="contained"
-              disabled={loading || !email.trim() || !versionTarget.valid}
-              startIcon={loading ? <CircularProgress size={14} color="inherit" /> : <Send size={14} />}
+              className={creationCompleted ? 'confirmation-pulse' : undefined}
+              disabled={loading || creationCompleted || !email.trim() || !versionTarget.valid}
             >
-              {loading ? 'Sharing...' : 'Share'}
+              <AnimatedButtonContent
+                state={loading ? 'loading' : creationCompleted ? 'completed' : 'idle'}
+                minWidth={132}
+                icon={loading
+                  ? <CircularProgress size={14} color="inherit" />
+                  : creationCompleted
+                    ? <Check size={14} />
+                    : <Send size={14} />}
+                label={loading ? 'Sharing…' : creationCompleted ? 'Completed' : 'Share'}
+              />
             </Button>
           </DialogActions>
         </form>
       )}
+        </motion.div>
+      </AnimatePresence>
     </Dialog>
   );
 }

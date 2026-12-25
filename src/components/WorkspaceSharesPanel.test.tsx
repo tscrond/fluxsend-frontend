@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WorkspaceShare } from '@/api';
@@ -84,14 +84,17 @@ describe('WorkspaceSharesPanel', () => {
     expect(screen.getByText('Pinned · v2')).toBeTruthy();
     expect(screen.getByText('Password protected')).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'Revoke share for report.pdf' }));
+    const revoke = screen.getByRole('button', { name: 'Revoke share for report.pdf' });
+    fireEvent.pointerDown(revoke, { button: 0, pointerId: 1, pointerType: 'touch' });
+    await new Promise((resolve) => setTimeout(resolve, 1250));
+    fireEvent.pointerUp(revoke, { button: 0, pointerId: 1, pointerType: 'touch' });
 
     expect(apiMocks.revokeWorkspaceShare).toHaveBeenCalledWith('workspace-1', 'share-1');
     expect(await screen.findByText(/Share for “report.pdf” revoked/)).toBeTruthy();
     await waitFor(() => expect(screen.queryByText('/reports/report.pdf')).toBeNull());
     expect(screen.getByText('/reports/plan.pdf')).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    await user.click(screen.getByRole('button', { name: 'Refresh workspace shares' }));
     await waitFor(() => expect(apiMocks.listWorkspaceShares).toHaveBeenCalledTimes(2));
   });
 });

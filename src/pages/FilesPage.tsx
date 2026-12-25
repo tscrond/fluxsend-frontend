@@ -1,10 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   getFilesTree, deleteFile, deleteFilesBatch, deleteFolder, moveFile, moveFolder,
   getPrivateDownloadToken, getPrivateDownloadUrl,
-  getPersonalFileVersions, getPersonalFileVersionDownloadUrl, getPersonalFileVersionOperations,
+  getPersonalFileVersions, getPersonalFileVersionDownloadUrl,
   deletePersonalFileVersion, updatePersonalFileVersionComment, restorePersonalFileVersion,
-  getPersonalFileRetention, updatePersonalFileRetention,
   getUserBucket,
   type TreeEntry, type TreeResponse, type ObjectMetadata,
 } from '@/api';
@@ -14,6 +13,9 @@ import { formatBytes, getFileIcon } from '@/lib/utils';
 import ShareModal from '@/components/ShareModal';
 import FilePreviewDrawer from '@/components/FilePreviewDrawer';
 import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
+import PageLoadingState from '@/components/PageLoadingState';
+import RefreshButton from '@/components/RefreshButton';
+import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 import {
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
   Paper, Typography, TextField, InputAdornment, IconButton, Menu, MenuItem,
@@ -24,7 +26,7 @@ import {
 import {
   Download, Trash2, Share2, Search, FileQuestion, MoreVertical,
   Folder, FolderOpen, MoveRight, AlertTriangle, X,
-  Eye, History, RefreshCw,
+  Eye, History, ChevronRight, Check,
 } from 'lucide-react';
 
 // ObjectMetadata-compatible shim so ShareModal / NoteModal still work
@@ -86,6 +88,15 @@ function isTreeResponseLike(value: unknown): value is TreeResponse {
   return typeof candidate.path === 'string' && foldersOk && filesOk;
 }
 
+function personalVersioningHref(fileId: number, folderPath: string): string {
+  const params = new URLSearchParams({
+    scope: 'personal',
+    file: String(fileId),
+  });
+  if (folderPath) params.set('folder', folderPath);
+  return `/versioning?${params.toString()}`;
+}
+
 type PendingDeleteAction =
   | { kind: 'file'; file: TreeEntry }
   | { kind: 'folder'; folderPath: string }
@@ -110,6 +121,9 @@ export default function FilesPage() {
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
   const [moveSource, setMoveSource] = useState<{ path: string; isFolder: boolean } | null>(null);
   const [moveDestination, setMoveDestination] = useState('');
+  const [moveInProgress, setMoveInProgress] = useState(false);
+  const [moveCompleted, setMoveCompleted] = useState(false);
+  const moveTimerRef = useRef<number | null>(null);
   const { toast } = useToast();
 
   const toggleFileSelection = (name: string) => {
@@ -173,6 +187,10 @@ export default function FilesPage() {
       fetchTree(currentPath);
     });
   }, [fetchTree, currentPath]);
+
+  useEffect(() => () => {
+    if (moveTimerRef.current !== null) window.clearTimeout(moveTimerRef.current);
+  }, []);
 
   const breadcrumbs = currentPath ? currentPath.split('/') : [];
 
@@ -269,6 +287,7 @@ export default function FilesPage() {
   const openMoveDialog = (path: string, isFolder: boolean) => {
     setMoveSource({ path, isFolder });
     setMoveDestination(path);
+    setMoveCompleted(false);
     setMoveDialogOpen(true);
     setMenuAnchor(null);
     setMenuFile(null);
@@ -276,10 +295,13 @@ export default function FilesPage() {
   };
 
   const handleMove = async () => {
+    if (moveInProgress || moveCompleted) return;
     if (!moveSource || !moveDestination || moveDestination === moveSource.path) {
       setMoveDialogOpen(false);
       return;
     }
+    setMoveInProgress(true);
+    setMoveCompleted(false);
     try {
       if (moveSource.isFolder) {
         await moveFolder(moveSource.path, moveDestination);
@@ -288,10 +310,16 @@ export default function FilesPage() {
         await moveFile(moveSource.path, moveDestination);
         toast('success', `File moved to "${moveDestination}"`);
       }
-      setMoveDialogOpen(false);
+      setMoveCompleted(true);
       fetchTree(currentPath);
+      moveTimerRef.current = window.setTimeout(() => {
+        setMoveDialogOpen(false);
+        setMoveCompleted(false);
+      }, 650);
     } catch {
       toast('error', 'Move failed');
+    } finally {
+      setMoveInProgress(false);
     }
   };
 
@@ -333,25 +361,19 @@ export default function FilesPage() {
   })();
 
   if (loading) {
-    return (
-      <Box className="flex items-center justify-center py-20">
-        <CircularProgress />
-      </Box>
-    );
+    return <PageLoadingState label="Loading files" />;
   }
 
   return (
     <div>
       <Box className="mb-6 flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <Typography variant="h5" fontWeight={700}>My Files</Typography>
+          <Typography variant="h4" component="h1">My files</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             {totalItems} item{totalItems !== 1 ? 's' : ''} in this folder
           </Typography>
         </div>
-        <IconButton size="small" onClick={() => fetchTree(currentPath)} disabled={loading}>
-          <RefreshCw size={16} />
-        </IconButton>
+        <RefreshButton label="Refresh files" onClick={() => void fetchTree(currentPath)} busy={loading} />
       </Box>
 
       {/* Breadcrumbs */}
@@ -427,6 +449,7 @@ export default function FilesPage() {
                 <TableCell padding="checkbox">
                   <Checkbox
                     size="small"
+                    inputProps={{ 'aria-label': 'Select all files in this folder' }}
                     indeterminate={selectedFiles.size > 0 && selectedFiles.size < filteredFiles.length}
                     checked={filteredFiles.length > 0 && selectedFiles.size === filteredFiles.length}
                     onChange={() => toggleSelectAll(filteredFiles.map((f) => f.name))}
@@ -444,19 +467,57 @@ export default function FilesPage() {
               {filteredFolders.map((folderName) => {
                 const folderPath = currentPath ? `${currentPath}/${folderName}` : folderName;
                 return (
-                  <TableRow key={`folder:${folderName}`} hover sx={{ cursor: 'pointer' }}>
+                  <TableRow
+                    key={`folder:${folderName}`}
+                    hover
+                    onClick={() => navigateTo(folderPath)}
+                    sx={{ cursor: 'pointer' }}
+                  >
                     <TableCell padding="checkbox" />
-                    <TableCell onClick={() => navigateTo(folderPath)}>
-                      <div className="flex items-center gap-2">
-                        <Folder size={18} className="text-yellow-500 shrink-0" />
-                        <span className="font-medium text-sm">{folderName}</span>
-                      </div>
+                    <TableCell>
+                      <Button
+                        variant="text"
+                        aria-label={`Open folder ${folderName}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          navigateTo(folderPath);
+                        }}
+                        sx={{
+                          width: '100%',
+                          minHeight: 44,
+                          px: 1,
+                          justifyContent: 'flex-start',
+                          color: 'text.primary',
+                          fontWeight: 600,
+                          transform: 'none',
+                          '&:hover': { transform: 'none', bgcolor: 'action.hover' },
+                          '& .folder-entry-chevron': {
+                            ml: 'auto',
+                            flexShrink: 0,
+                            opacity: 0.55,
+                            transition: 'transform var(--motion-fast) var(--motion-ease), opacity var(--motion-fast) var(--motion-ease)',
+                          },
+                          '&:hover .folder-entry-chevron, &:focus-visible .folder-entry-chevron': {
+                            opacity: 1,
+                            transform: 'translateX(3px)',
+                          },
+                        }}
+                      >
+                        <Box component="span" sx={{ display: 'inline-flex', color: 'secondary.main', mr: 1 }}>
+                          <Folder size={18} aria-hidden="true" />
+                        </Box>
+                        <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {folderName}
+                        </Box>
+                        <ChevronRight size={18} className="folder-entry-chevron" aria-hidden="true" />
+                      </Button>
                     </TableCell>
-                    <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }} onClick={() => navigateTo(folderPath)}>—</TableCell>
-                    <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }} onClick={() => navigateTo(folderPath)}>—</TableCell>
+                    <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>—</TableCell>
+                    <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>—</TableCell>
                     <TableCell align="right">
                       <IconButton
                         size="small"
+                        aria-label={`Actions for folder ${folderName}`}
                         onClick={(e) => { e.stopPropagation(); setMenuAnchor(e.currentTarget); setMenuFolder(folderPath); setMenuFile(null); }}
                       >
                         <MoreVertical size={16} />
@@ -472,12 +533,11 @@ export default function FilesPage() {
                   key={file.name}
                   hover
                   selected={selectedFiles.has(file.name)}
-                  onClick={() => toggleFileSelection(file.name)}
-                  sx={{ cursor: 'pointer' }}
                 >
                   <TableCell padding="checkbox" onClick={(e) => e.stopPropagation()}>
                     <Checkbox
                       size="small"
+                      inputProps={{ 'aria-label': `Select ${file.name.split('/').pop()}` }}
                       checked={selectedFiles.has(file.name)}
                       onChange={() => toggleFileSelection(file.name)}
                     />
@@ -502,17 +562,18 @@ export default function FilesPage() {
                   <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, color: 'text.secondary', fontSize: '0.8125rem' }}>—</TableCell>
                   <TableCell align="right" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center justify-end gap-0.5">
-                      <IconButton size="small" onClick={() => setPreviewFile(file)} title="Preview" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+                      <IconButton size="small" aria-label={`Preview ${file.name.split('/').pop()}`} onClick={() => setPreviewFile(file)} title="Preview" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
                         <Eye size={16} />
                       </IconButton>
-                      <IconButton size="small" onClick={() => handleDownload(file)} title="Download" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+                      <IconButton size="small" aria-label={`Download ${file.name.split('/').pop()}`} onClick={() => handleDownload(file)} title="Download" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
                         <Download size={16} />
                       </IconButton>
-                      <IconButton size="small" onClick={() => setShareTarget([treeEntryToFileLike(file)])} title="Share" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+                      <IconButton size="small" aria-label={`Share ${file.name.split('/').pop()}`} onClick={() => setShareTarget([treeEntryToFileLike(file)])} title="Share" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
                         <Share2 size={16} />
                       </IconButton>
                       <IconButton
                         size="small"
+                        aria-label={`More actions for ${file.name.split('/').pop()}`}
                         onClick={(e) => { setMenuAnchor(e.currentTarget); setMenuFile(file); setMenuFolder(null); }}
                       >
                         <MoreVertical size={16} />
@@ -589,7 +650,12 @@ export default function FilesPage() {
       </Menu>
 
       {/* Move / Rename dialog */}
-      <Dialog open={moveDialogOpen} onClose={() => setMoveDialogOpen(false)} maxWidth="sm" fullWidth>
+      <Dialog
+        open={moveDialogOpen}
+        onClose={() => !moveInProgress && !moveCompleted && setMoveDialogOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
         <DialogTitle>Move / Rename {moveSource?.isFolder ? 'Folder' : 'File'}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -602,12 +668,27 @@ export default function FilesPage() {
             fullWidth
             autoFocus
             size="small"
+            disabled={moveInProgress || moveCompleted}
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setMoveDialogOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={handleMove} disabled={!moveDestination || moveDestination === moveSource?.path}>
-            Move
+          <Button onClick={() => setMoveDialogOpen(false)} disabled={moveInProgress || moveCompleted}>Cancel</Button>
+          <Button
+            variant="contained"
+            className={moveCompleted ? 'confirmation-pulse' : undefined}
+            onClick={handleMove}
+            disabled={moveInProgress || moveCompleted || !moveDestination || moveDestination === moveSource?.path}
+          >
+            <AnimatedButtonContent
+              state={moveInProgress ? 'loading' : moveCompleted ? 'completed' : 'idle'}
+              minWidth={104}
+              icon={moveInProgress
+                ? <CircularProgress size={14} color="inherit" />
+                : moveCompleted
+                  ? <Check size={14} />
+                  : <MoveRight size={14} />}
+              label={moveInProgress ? 'Moving…' : moveCompleted ? 'Completed' : 'Move'}
+            />
           </Button>
         </DialogActions>
       </Dialog>
@@ -700,6 +781,7 @@ export default function FilesPage() {
           <IconButton
             size="small"
             color="primary"
+            aria-label="Share selected files"
             title="Share selected"
             sx={{ display: { xs: 'inline-flex', sm: 'none' } }}
             onClick={() => {
@@ -714,6 +796,7 @@ export default function FilesPage() {
           <IconButton
             size="small"
             color="error"
+            aria-label="Delete selected files"
             title="Delete selected"
             disabled={batchDeleting}
             sx={{ display: { xs: 'inline-flex', sm: 'none' } }}
@@ -723,6 +806,7 @@ export default function FilesPage() {
           </IconButton>
           <IconButton
             size="small"
+            aria-label="Clear file selection"
             title="Clear selection"
             sx={{ display: { xs: 'inline-flex', sm: 'none' } }}
             onClick={() => setSelectedFiles(new Set())}
@@ -776,11 +860,7 @@ export default function FilesPage() {
           open
           fileName={historyFile.name}
           loadPage={(cursor) => getPersonalFileVersions(historyFile.id!, cursor)}
-          loadOperations={(cursor) => getPersonalFileVersionOperations(historyFile.id!, cursor)}
-          loadRetention={() => getPersonalFileRetention(historyFile.id!)}
-          updateRetention={(versionRetentionSeconds) => (
-            updatePersonalFileRetention(historyFile.id!, versionRetentionSeconds)
-          )}
+          manageVersioningHref={personalVersioningHref(historyFile.id!, currentPath)}
           downloadUrl={(versionId, mode) => getPersonalFileVersionDownloadUrl(historyFile.id!, versionId, mode)}
           restoreVersion={(version, expectedCurrentVersionId) => (
             restorePersonalFileVersion(historyFile.id!, version.id, expectedCurrentVersionId)

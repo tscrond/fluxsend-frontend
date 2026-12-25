@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { getNote, getPrivateDownloadToken, getPrivateDownloadUrl, quickShare, saveNote, type TreeEntry } from '@/api';
 import { useToast } from '@/hooks/useToast';
 import { usePersonalFileVersions } from '@/hooks/usePersonalFileVersions';
@@ -19,6 +20,9 @@ import {
   InputAdornment,
 } from '@mui/material';
 import { X, Eye, EyeOff, Image as ImageIcon, Music2, Video, FileText, ExternalLink, Save, Lock, Link2, Copy, Check } from 'lucide-react';
+import AnimatedIconSwap from '@/components/AnimatedIconSwap';
+import AnimatedButtonContent from '@/components/AnimatedButtonContent';
+import SectionSkeleton from '@/components/SectionSkeleton';
 
 interface Props {
   open: boolean;
@@ -82,17 +86,23 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
   const [note, setNote] = useState('');
   const [noteLoading, setNoteLoading] = useState(false);
   const [noteSaving, setNoteSaving] = useState(false);
+  const [noteSaved, setNoteSaved] = useState(false);
 
   const [quickShareDuration, setQuickShareDuration] = useState('24h');
   const [quickSharePassword, setQuickSharePassword] = useState('');
   const [quickShareShowPassword, setQuickShareShowPassword] = useState(false);
   const [quickShareLoading, setQuickShareLoading] = useState(false);
+  const [quickShareCompleted, setQuickShareCompleted] = useState(false);
+  const [showQuickShareUrl, setShowQuickShareUrl] = useState(false);
   const [quickShareUrl, setQuickShareUrl] = useState<string | null>(null);
   const [quickShareCopied, setQuickShareCopied] = useState(false);
   const [quickShareSelectedVersionId, setQuickShareSelectedVersionId] = useState('');
   const [quickShareVersionCopy, setQuickShareVersionCopy] = useState('');
 
   const { toast } = useToast();
+  const reduceMotion = useReducedMotion();
+  const quickShareResultTimerRef = useRef<number | null>(null);
+  const noteSaveTimerRef = useRef<number | null>(null);
   const versionFileId = open ? file?.id : undefined;
   const versionData = usePersonalFileVersions(versionFileId);
   const versionTarget = resolveShareVersionTarget({
@@ -116,7 +126,10 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
       setNote('');
       setNoteLoading(false);
       setNoteSaving(false);
+      setNoteSaved(false);
       setQuickShareUrl(null);
+      setQuickShareCompleted(false);
+      setShowQuickShareUrl(false);
       setQuickShareCopied(false);
       setQuickShareLoading(false);
       setQuickSharePassword('');
@@ -160,15 +173,24 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
 
     return () => {
       active = false;
+      if (quickShareResultTimerRef.current !== null) {
+        window.clearTimeout(quickShareResultTimerRef.current);
+      }
+      if (noteSaveTimerRef.current !== null) {
+        window.clearTimeout(noteSaveTimerRef.current);
+      }
     };
   }, [open, file]);
 
   const handleSaveNote = async () => {
-    if (!file) return;
+    if (!file || noteSaving || noteSaved) return;
 
     setNoteSaving(true);
+    setNoteSaved(false);
     try {
       await saveNote(file.md5_checksum, file.name, note.slice(0, MAX_NOTE_LENGTH));
+      setNoteSaved(true);
+      noteSaveTimerRef.current = window.setTimeout(() => setNoteSaved(false), 1600);
       toast('success', 'Note saved');
     } catch {
       toast('error', 'Failed to save note');
@@ -204,6 +226,8 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
       );
       const url = `${window.location.origin}/share/${res.sharing_token}`;
       setQuickShareUrl(url);
+      setQuickShareCompleted(true);
+      quickShareResultTimerRef.current = window.setTimeout(() => setShowQuickShareUrl(true), 650);
       setQuickShareVersionCopy(versionTarget.confirmation);
       const pinnedNumber = versionData.versions.find(
         (version) => version.id === versionTarget.pinnedVersionId,
@@ -227,11 +251,7 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
 
   const renderPreview = () => {
     if (previewLoading) {
-      return (
-        <Box className="flex items-center justify-center" sx={{ minHeight: 260 }}>
-          <CircularProgress />
-        </Box>
-      );
+      return <SectionSkeleton label="Loading file preview" variant="preview" />;
     }
 
     if (previewError) {
@@ -383,7 +403,16 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
             <Box className="flex items-center justify-between" sx={{ mb: 1.25 }}>
               <Typography variant="subtitle2" fontWeight={700}>Quick Share Link</Typography>
             </Box>
-            {quickShareUrl ? (
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={showQuickShareUrl ? 'result' : 'form'}
+                initial={reduceMotion ? false : { opacity: 0, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                transition={reduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
+                style={{ willChange: reduceMotion ? undefined : 'transform, opacity' }}
+              >
+            {showQuickShareUrl && quickShareUrl ? (
               <Box className="flex flex-col gap-1.5">
                 <Typography variant="caption" color="text.secondary">
                   {quickShareVersionCopy}
@@ -399,10 +428,15 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
                         <InputAdornment position="end">
                           <Button
                             size="small"
+                            className={quickShareCopied ? 'confirmation-pulse' : undefined}
                             onClick={handleCopyQuickShare}
-                            startIcon={quickShareCopied ? <Check size={14} /> : <Copy size={14} />}
                           >
-                            {quickShareCopied ? 'Copied' : 'Copy'}
+                            <AnimatedButtonContent
+                              state={quickShareCopied ? 'copied' : 'copy'}
+                              minWidth={76}
+                              icon={quickShareCopied ? <Check size={14} /> : <Copy size={14} />}
+                              label={quickShareCopied ? 'Copied' : 'Copy'}
+                            />
                           </Button>
                         </InputAdornment>
                       ),
@@ -448,8 +482,15 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
                         ),
                         endAdornment: (
                           <InputAdornment position="end">
-                            <IconButton size="small" onClick={() => setQuickShareShowPassword((v) => !v)} edge="end">
-                              {quickShareShowPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                            <IconButton
+                              size="small"
+                              aria-label={quickShareShowPassword ? 'Hide password' : 'Show password'}
+                              onClick={() => setQuickShareShowPassword((v) => !v)}
+                              edge="end"
+                            >
+                              <AnimatedIconSwap state={quickShareShowPassword ? 'hidden' : 'visible'} size={14}>
+                                {quickShareShowPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                              </AnimatedIconSwap>
                             </IconButton>
                           </InputAdornment>
                         ),
@@ -460,14 +501,25 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
                 <Button
                   variant="contained"
                   size="small"
-                  startIcon={quickShareLoading ? <CircularProgress size={14} color="inherit" /> : <Link2 size={14} />}
+                  className={quickShareCompleted ? 'confirmation-pulse' : undefined}
                   onClick={handleQuickShare}
-                  disabled={quickShareLoading || !file || !versionTarget.valid}
+                  disabled={quickShareLoading || quickShareCompleted || !file || !versionTarget.valid}
                 >
-                  {quickShareLoading ? 'Creating...' : 'Generate Link'}
+                  <AnimatedButtonContent
+                    state={quickShareLoading ? 'loading' : quickShareCompleted ? 'completed' : 'idle'}
+                    minWidth={152}
+                    icon={quickShareLoading
+                      ? <CircularProgress size={14} color="inherit" />
+                      : quickShareCompleted
+                        ? <Check size={14} />
+                        : <Link2 size={14} />}
+                    label={quickShareLoading ? 'Creating…' : quickShareCompleted ? 'Completed' : 'Generate link'}
+                  />
                 </Button>
               </Box>
             )}
+              </motion.div>
+            </AnimatePresence>
           </Paper>
 
           <Paper variant="outlined" sx={{ p: 2 }}>
@@ -476,18 +528,25 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
               <Button
                 variant="contained"
                 size="small"
-                startIcon={noteSaving ? <CircularProgress size={14} color="inherit" /> : <Save size={14} />}
+                className={noteSaved ? 'confirmation-pulse' : undefined}
                 onClick={handleSaveNote}
-                disabled={noteLoading || noteSaving || !file}
+                disabled={noteLoading || noteSaving || noteSaved || !file}
               >
-                {noteSaving ? 'Saving...' : 'Save Note'}
+                <AnimatedButtonContent
+                  state={noteSaving ? 'loading' : noteSaved ? 'saved' : 'idle'}
+                  minWidth={112}
+                  icon={noteSaving
+                    ? <CircularProgress size={14} color="inherit" />
+                    : noteSaved
+                      ? <Check size={14} />
+                      : <Save size={14} />}
+                  label={noteSaving ? 'Saving…' : noteSaved ? 'Saved' : 'Save note'}
+                />
               </Button>
             </Box>
 
             {noteLoading ? (
-              <Box className="flex items-center justify-center" sx={{ minHeight: 120 }}>
-                <CircularProgress size={22} />
-              </Box>
+              <SectionSkeleton label="Loading note" variant="panel" rows={4} />
             ) : (
               <>
                 <TextField

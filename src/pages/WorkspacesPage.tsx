@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import {
   listWorkspaces,
@@ -17,8 +17,8 @@ import {
   Paper,
   Typography,
   Button,
-  CircularProgress,
   Chip,
+  CircularProgress,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -29,6 +29,9 @@ import {
   TextField,
 } from '@mui/material';
 import { LayoutGrid, Plus, Trash2, ArrowRight, Check, X, Pencil } from 'lucide-react';
+import PageLoadingState from '@/components/PageLoadingState';
+import HoldToConfirmButton from '@/components/HoldToConfirmButton';
+import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 
 const ROLE_COLORS: Record<string, 'default' | 'primary' | 'secondary' | 'warning' | 'error'> = {
   owner: 'primary',
@@ -45,6 +48,8 @@ export default function WorkspacesPage() {
   const [renameTarget, setRenameTarget] = useState<Workspace | null>(null);
   const [renameName, setRenameName] = useState('');
   const [renaming, setRenaming] = useState(false);
+  const [renameCompleted, setRenameCompleted] = useState(false);
+  const renameTimerRef = useRef<number | null>(null);
   const [invites, setInvites] = useState<UserInvite[]>([]);
   const [actingOnInvite, setActingOnInvite] = useState<string | null>(null);
   const { toast } = useToast();
@@ -64,6 +69,10 @@ export default function WorkspacesPage() {
     }
     load();
   }, [toast]);
+
+  useEffect(() => () => {
+    if (renameTimerRef.current !== null) window.clearTimeout(renameTimerRef.current);
+  }, []);
 
   const handleAccept = async (invite: UserInvite) => {
     setActingOnInvite(invite.id);
@@ -111,8 +120,9 @@ export default function WorkspacesPage() {
   };
 
   const handleRename = async () => {
-    if (!renameTarget || !renameName.trim()) return;
+    if (!renameTarget || !renameName.trim() || renaming || renameCompleted) return;
     setRenaming(true);
+    setRenameCompleted(false);
     try {
       await renameWorkspace(renameTarget.workspace_id, renameName.trim());
       setWorkspaces((prev) =>
@@ -121,7 +131,11 @@ export default function WorkspacesPage() {
         ),
       );
       toast('success', `Workspace renamed to "${renameName.trim()}"`);
-      setRenameTarget(null);
+      setRenameCompleted(true);
+      renameTimerRef.current = window.setTimeout(() => {
+        setRenameTarget(null);
+        setRenameCompleted(false);
+      }, 650);
     } catch {
       toast('error', 'Failed to rename workspace');
     } finally {
@@ -130,18 +144,14 @@ export default function WorkspacesPage() {
   };
 
   if (loading) {
-    return (
-      <Box className="flex items-center justify-center py-20">
-        <CircularProgress />
-      </Box>
-    );
+    return <PageLoadingState label="Loading workspaces" variant="cards" />;
   }
 
   return (
     <div>
       <div className="mb-6 flex items-start justify-between">
         <div>
-          <Typography variant="h5" fontWeight={700}>Workspaces</Typography>
+          <Typography variant="h4" component="h1">Workspaces</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             Collaborate with others in shared workspaces
           </Typography>
@@ -151,7 +161,7 @@ export default function WorkspacesPage() {
           startIcon={<Plus size={16} />}
           onClick={() => navigate('/workspaces/create')}
         >
-          New Workspace
+          New workspace
         </Button>
       </div>
 
@@ -224,6 +234,7 @@ export default function WorkspacesPage() {
           {workspaces.map((ws) => (
             <Paper
               key={ws.workspace_id}
+              className="surface-card"
               variant="outlined"
               sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}
             >
@@ -254,7 +265,8 @@ export default function WorkspacesPage() {
                     <span>
                       <IconButton
                         size="small"
-                        onClick={() => { setRenameTarget(ws); setRenameName(ws.name); }}
+                        aria-label={`Rename workspace ${ws.name}`}
+                        onClick={() => { setRenameTarget(ws); setRenameName(ws.name); setRenameCompleted(false); }}
                         disabled={ws.role !== 'owner' && ws.role !== 'admin'}
                       >
                         <Pencil size={16} />
@@ -267,6 +279,7 @@ export default function WorkspacesPage() {
                       <IconButton
                         size="small"
                         color="error"
+                        aria-label={`Delete workspace ${ws.name}`}
                         onClick={() => setDeleteTarget(ws)}
                         disabled={ws.role !== 'owner'}
                       >
@@ -292,7 +305,7 @@ export default function WorkspacesPage() {
       {/* Rename dialog */}
       <Dialog
         open={!!renameTarget}
-        onClose={() => !renaming && setRenameTarget(null)}
+        onClose={() => !renaming && !renameCompleted && setRenameTarget(null)}
         maxWidth="xs"
         fullWidth
       >
@@ -304,7 +317,7 @@ export default function WorkspacesPage() {
             label="Workspace name"
             value={renameName}
             onChange={(e) => setRenameName(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !renaming && renameName.trim() && renameName.length <= 64) handleRename(); }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !renaming && !renameCompleted && renameName.trim() && renameName.length <= 64) handleRename(); }}
             size="small"
             sx={{ mt: 1 }}
             inputProps={{ maxLength: 64 }}
@@ -317,15 +330,25 @@ export default function WorkspacesPage() {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setRenameTarget(null)} disabled={renaming}>
+          <Button onClick={() => setRenameTarget(null)} disabled={renaming || renameCompleted}>
             Cancel
           </Button>
           <Button
             onClick={handleRename}
             variant="contained"
-            disabled={renaming || !renameName.trim() || renameName.length > 64}
+            className={renameCompleted ? 'confirmation-pulse' : undefined}
+            disabled={renaming || renameCompleted || !renameName.trim() || renameName.length > 64}
           >
-            {renaming ? 'Saving…' : 'Rename'}
+            <AnimatedButtonContent
+              state={renaming ? 'loading' : renameCompleted ? 'completed' : 'idle'}
+              minWidth={104}
+              icon={renaming
+                ? <CircularProgress size={14} color="inherit" />
+                : renameCompleted
+                  ? <Check size={14} />
+                  : <Pencil size={14} />}
+              label={renaming ? 'Saving…' : renameCompleted ? 'Saved' : 'Rename'}
+            />
           </Button>
         </DialogActions>
       </Dialog>
@@ -342,19 +365,22 @@ export default function WorkspacesPage() {
           <DialogContentText>
             Are you sure you want to delete <strong>{deleteTarget?.name}</strong>? This action cannot be undone and will remove all members and invites.
           </DialogContentText>
+          <DialogContentText id="delete-workspace-hold-help" sx={{ mt: 1.5, color: 'text.secondary', typography: 'caption' }}>
+            Press and hold the delete button until the fill completes.
+          </DialogContentText>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteTarget(null)} disabled={deleting}>
             Cancel
           </Button>
-          <Button
-            onClick={handleDelete}
-            color="error"
-            variant="contained"
-            disabled={deleting}
-          >
-            {deleting ? 'Deleting…' : 'Delete'}
-          </Button>
+          <HoldToConfirmButton
+            label="Hold to delete"
+            holdingLabel="Keep holding…"
+            confirmingLabel="Deleting…"
+            busy={deleting}
+            describedBy="delete-workspace-hold-help"
+            onConfirm={() => void handleDelete()}
+          />
         </DialogActions>
       </Dialog>
     </div>

@@ -9,14 +9,15 @@ import {
   getWorkspaceFileDownloadUrl,
   getWorkspaceFileVersions,
   getWorkspaceFileVersionDownloadUrl,
-  getWorkspaceFileVersionOperations,
   deleteWorkspaceFileVersion, updateWorkspaceFileVersionComment, restoreWorkspaceFileVersion,
-  getWorkspaceFileRetention, updateWorkspaceFileRetention,
   type WorkspaceFileEntry,
   type WorkspaceFolderEntry,
   type WorkspaceFilesTree,
 } from '@/api';
 import WorkspaceFilePreviewDrawer from '@/components/WorkspaceFilePreviewDrawer';
+import PageLoadingState from '@/components/PageLoadingState';
+import RefreshButton from '@/components/RefreshButton';
+import SectionSkeleton from '@/components/SectionSkeleton';
 import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
 import WorkspaceShareModal from '@/components/WorkspaceShareModal';
 import { useUploadManager } from '@/hooks/useUploadManager';
@@ -33,10 +34,11 @@ import {
 import {
   Download, Trash2, Search, FileQuestion, MoreVertical,
   Folder, FolderOpen, MoveRight, AlertTriangle, X, Eye,
-  Upload, FolderPlus, RefreshCw, History,
-  Share2,
+  Upload, FolderPlus, History,
+  Share2, ChevronRight, Check,
 } from 'lucide-react';
 import type { } from 'react'; // keep React in scope
+import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 
 interface Props {
   workspaceId: string;
@@ -53,8 +55,14 @@ function canWrite(role: string) {
   return role === 'owner' || role === 'admin' || role === 'editor';
 }
 
-function canManageFileRetention(role: string) {
-  return role === 'owner' || role === 'admin';
+function workspaceVersioningHref(workspaceId: string, fileId: string, folderPath: string): string {
+  const params = new URLSearchParams({
+    scope: 'workspace',
+    workspace: workspaceId,
+    file: fileId,
+  });
+  if (folderPath !== '/') params.set('folder', folderPath);
+  return `/versioning?${params.toString()}`;
 }
 
 export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role, canShare }: Props) {
@@ -79,6 +87,9 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
   const [moveSource, setMoveSource] = useState<{ path: string; isFolder: boolean; fileId?: string } | null>(null);
   const [moveDestination, setMoveDestination] = useState('');
+  const [moveInProgress, setMoveInProgress] = useState(false);
+  const [moveCompleted, setMoveCompleted] = useState(false);
+  const moveTimerRef = useRef<number | null>(null);
 
   // Upload
   const uploadRef = useRef<HTMLInputElement>(null);
@@ -97,7 +108,6 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
   const { toast } = useToast();
   const { enqueueUploads, openDrawer } = useUploadManager();
   const writeAllowed = canWrite(role);
-  const retentionAllowed = canManageFileRetention(role);
 
   const fetchTree = useCallback(async (path: string) => {
     setLoading(true);
@@ -122,6 +132,10 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
       fetchTree(currentPath);
     });
   }, [workspaceId, fetchTree, currentPath]);
+
+  useEffect(() => () => {
+    if (moveTimerRef.current !== null) window.clearTimeout(moveTimerRef.current);
+  }, []);
 
   const navigateTo = (path: string) => {
     setCurrentPath(path);
@@ -181,6 +195,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
   const openMoveDialog = (source: { path: string; isFolder: boolean; fileId?: string }) => {
     setMoveSource(source);
     setMoveDestination(source.path);
+    setMoveCompleted(false);
     setMoveDialogOpen(true);
     setMenuAnchor(null);
     setMenuFile(null);
@@ -188,10 +203,13 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
   };
 
   const handleMove = async () => {
+    if (moveInProgress || moveCompleted) return;
     if (!moveSource || !moveDestination || moveDestination === moveSource.path) {
       setMoveDialogOpen(false);
       return;
     }
+    setMoveInProgress(true);
+    setMoveCompleted(false);
     try {
       if (moveSource.isFolder) {
         await moveWorkspaceFolder(workspaceId, moveSource.path, moveDestination);
@@ -200,10 +218,16 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
         await moveWorkspaceFile(workspaceId, moveSource.fileId, moveDestination);
         toast('success', `File moved to "${moveDestination}"`);
       }
-      setMoveDialogOpen(false);
+      setMoveCompleted(true);
       fetchTree(currentPath);
+      moveTimerRef.current = window.setTimeout(() => {
+        setMoveDialogOpen(false);
+        setMoveCompleted(false);
+      }, 650);
     } catch {
       toast('error', 'Move failed');
+    } finally {
+      setMoveInProgress(false);
     }
   };
 
@@ -275,11 +299,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
   })();
 
   if (loading && !treeData) {
-    return (
-      <Box className="flex items-center justify-center py-20">
-        <CircularProgress />
-      </Box>
-    );
+    return <PageLoadingState label="Loading workspace files" />;
   }
 
   return (
@@ -287,13 +307,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
       {/* Toolbar */}
       <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          <Tooltip title="Refresh files">
-            <span>
-              <IconButton size="small" onClick={() => fetchTree(currentPath)} disabled={loading}>
-                <RefreshCw size={16} />
-              </IconButton>
-            </span>
-          </Tooltip>
+          <RefreshButton label="Refresh folder" onClick={() => void fetchTree(currentPath)} busy={loading} />
           {writeAllowed && (
             <>
               <input
@@ -374,7 +388,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
       </Breadcrumbs>
 
       {loading && (
-        <Box className="flex justify-center py-4"><CircularProgress size={24} /></Box>
+        <SectionSkeleton label="Refreshing workspace files" variant="table" rows={4} />
       )}
 
       {!loading && totalItems === 0 ? (
@@ -399,6 +413,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
                 <TableCell padding="checkbox">
                   <Checkbox
                     size="small"
+                    inputProps={{ 'aria-label': 'Select all files in this folder' }}
                     indeterminate={selectedFiles.size > 0 && selectedFiles.size < filteredFiles.length}
                     checked={filteredFiles.length > 0 && selectedFiles.size === filteredFiles.length}
                     onChange={() => toggleSelectAll(filteredFiles.map((f) => f.id))}
@@ -417,27 +432,65 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
               {filteredFolders.map((folder) => {
                 const folderPath = currentPath === '/' ? `/${folder.name}` : `${currentPath}/${folder.name}`;
                 return (
-                  <TableRow key={`folder:${folder.name}`} hover sx={{ cursor: 'pointer' }}>
+                  <TableRow
+                    key={`folder:${folder.name}`}
+                    hover
+                    onClick={() => navigateTo(folderPath)}
+                    sx={{ cursor: 'pointer' }}
+                  >
                     <TableCell padding="checkbox" />
-                    <TableCell onClick={() => navigateTo(folderPath)}>
-                      <div className="flex items-center gap-2">
-                        <Folder size={18} className="text-yellow-500 shrink-0" />
-                        <span className="font-medium text-sm">{folder.name}</span>
-                      </div>
+                    <TableCell>
+                      <Button
+                        variant="text"
+                        aria-label={`Open folder ${folder.name}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          navigateTo(folderPath);
+                        }}
+                        sx={{
+                          width: '100%',
+                          minHeight: 44,
+                          px: 1,
+                          justifyContent: 'flex-start',
+                          color: 'text.primary',
+                          fontWeight: 600,
+                          transform: 'none',
+                          '&:hover': { transform: 'none', bgcolor: 'action.hover' },
+                          '& .folder-entry-chevron': {
+                            ml: 'auto',
+                            flexShrink: 0,
+                            opacity: 0.55,
+                            transition: 'transform var(--motion-fast) var(--motion-ease), opacity var(--motion-fast) var(--motion-ease)',
+                          },
+                          '&:hover .folder-entry-chevron, &:focus-visible .folder-entry-chevron': {
+                            opacity: 1,
+                            transform: 'translateX(3px)',
+                          },
+                        }}
+                      >
+                        <Box component="span" sx={{ display: 'inline-flex', color: 'secondary.main', mr: 1 }}>
+                          <Folder size={18} aria-hidden="true" />
+                        </Box>
+                        <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {folder.name}
+                        </Box>
+                        <ChevronRight size={18} className="folder-entry-chevron" aria-hidden="true" />
+                      </Button>
                     </TableCell>
-                    <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, color: 'text.secondary', fontSize: '0.8125rem' }} onClick={() => navigateTo(folderPath)}>
+                    <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, color: 'text.secondary' }}>
                       {folder.size != null ? formatBytes(folder.size) : '—'}
                     </TableCell>
-                    <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' }, color: 'text.secondary', fontSize: '0.8125rem' }} onClick={() => navigateTo(folderPath)}>
+                    <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' }, color: 'text.secondary' }}>
                       {folder.created_by_email || '—'}
                     </TableCell>
-                    <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, color: 'text.secondary', fontSize: '0.8125rem' }} onClick={() => navigateTo(folderPath)}>
+                    <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, color: 'text.secondary' }}>
                       {folder.created_at ? new Date(folder.created_at).toLocaleDateString() : '—'}
                     </TableCell>
                     <TableCell align="right">
                       {writeAllowed && (
                         <IconButton
                           size="small"
+                          aria-label={`Actions for folder ${folder.name}`}
                           onClick={(e) => {
                             e.stopPropagation();
                             setMenuAnchor(e.currentTarget);
@@ -459,12 +512,11 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
                   key={file.id}
                   hover
                   selected={selectedFiles.has(file.id)}
-                  onClick={() => toggleFileSelection(file.id)}
-                  sx={{ cursor: 'pointer' }}
                 >
                   <TableCell padding="checkbox" onClick={(e) => e.stopPropagation()}>
                     <Checkbox
                       size="small"
+                      inputProps={{ 'aria-label': `Select ${file.name}` }}
                       checked={selectedFiles.has(file.id)}
                       onChange={() => toggleFileSelection(file.id)}
                     />
@@ -495,12 +547,12 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
                   <TableCell align="right" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center justify-end gap-0.5">
                       <Tooltip title="Preview">
-                        <IconButton size="small" onClick={() => openPreview(file)} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+                        <IconButton size="small" aria-label={`Preview ${file.name}`} onClick={() => openPreview(file)} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
                           <Eye size={16} />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title="Download">
-                        <IconButton size="small" onClick={() => handleDownload(file)} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+                        <IconButton size="small" aria-label={`Download ${file.name}`} onClick={() => handleDownload(file)} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
                           <Download size={16} />
                         </IconButton>
                       </Tooltip>
@@ -593,7 +645,12 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
       )}
 
       {/* Move dialog */}
-      <Dialog open={moveDialogOpen} onClose={() => setMoveDialogOpen(false)} maxWidth="sm" fullWidth>
+      <Dialog
+        open={moveDialogOpen}
+        onClose={() => !moveInProgress && !moveCompleted && setMoveDialogOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
         <DialogTitle>Move {moveSource?.isFolder ? 'Folder' : 'File'}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -606,16 +663,27 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
             fullWidth
             autoFocus
             size="small"
+            disabled={moveInProgress || moveCompleted}
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setMoveDialogOpen(false)}>Cancel</Button>
+          <Button onClick={() => setMoveDialogOpen(false)} disabled={moveInProgress || moveCompleted}>Cancel</Button>
           <Button
             variant="contained"
+            className={moveCompleted ? 'confirmation-pulse' : undefined}
             onClick={handleMove}
-            disabled={!moveDestination || moveDestination === moveSource?.path}
+            disabled={moveInProgress || moveCompleted || !moveDestination || moveDestination === moveSource?.path}
           >
-            Move
+            <AnimatedButtonContent
+              state={moveInProgress ? 'loading' : moveCompleted ? 'completed' : 'idle'}
+              minWidth={104}
+              icon={moveInProgress
+                ? <CircularProgress size={14} color="inherit" />
+                : moveCompleted
+                  ? <Check size={14} />
+                  : <MoveRight size={14} />}
+              label={moveInProgress ? 'Moving…' : moveCompleted ? 'Completed' : 'Move'}
+            />
           </Button>
         </DialogActions>
       </Dialog>
@@ -715,15 +783,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
           open
           fileName={historyFile.name}
           loadPage={(cursor) => getWorkspaceFileVersions(workspaceId, historyFile.id, cursor)}
-          loadOperations={(cursor) => getWorkspaceFileVersionOperations(workspaceId, historyFile.id, cursor)}
-          loadRetention={retentionAllowed
-            ? () => getWorkspaceFileRetention(workspaceId, historyFile.id)
-            : undefined}
-          updateRetention={retentionAllowed
-            ? (versionRetentionSeconds) => (
-                updateWorkspaceFileRetention(workspaceId, historyFile.id, versionRetentionSeconds)
-              )
-            : undefined}
+          manageVersioningHref={workspaceVersioningHref(workspaceId, historyFile.id, currentPath)}
           downloadUrl={(versionId, mode) => getWorkspaceFileVersionDownloadUrl(workspaceId, historyFile.id, versionId, mode)}
           restoreVersion={writeAllowed
             ? (version, expectedCurrentVersionId) => (
@@ -843,6 +903,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
           <IconButton
             size="small"
             color="error"
+            aria-label="Clear selected files"
             onClick={() => setSelectedFiles(new Set())}
             sx={{ display: { xs: 'inline-flex', sm: 'none' } }}
             title="Clear selection"
