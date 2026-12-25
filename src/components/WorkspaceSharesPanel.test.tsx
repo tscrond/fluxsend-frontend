@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WorkspaceShare } from '@/api';
 import WorkspaceSharesPanel from '@/components/WorkspaceSharesPanel';
-import { ToastProvider } from '@/hooks/useToast';
+import { ToastProvider } from '@/hooks/ToastProvider';
 
 const apiMocks = vi.hoisted(() => ({
   listWorkspaceShares: vi.fn(),

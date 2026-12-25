@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MemberSharePermission, WorkspaceMember } from '@/api';
 import WorkspaceMemberSharePermission from '@/components/WorkspaceMemberSharePermission';
-import { ToastProvider } from '@/hooks/useToast';
+import { ToastProvider } from '@/hooks/ToastProvider';
 
 const changePermission = vi.hoisted(() => vi.fn());
 
