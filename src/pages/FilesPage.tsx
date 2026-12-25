@@ -3,7 +3,7 @@ import {
   getFilesTree, deleteFile, deleteFilesBatch, deleteFolder, moveFile, moveFolder,
   getPrivateDownloadToken, getPrivateDownloadUrl,
   getPersonalFileVersions, getPersonalFileVersionDownloadUrl,
-  deletePersonalFileVersion, restorePersonalFileVersion,
+  deletePersonalFileVersion, updatePersonalFileVersionComment, restorePersonalFileVersion,
   getUserBucket,
   type TreeEntry, type TreeResponse, type ObjectMetadata,
 } from '@/api';
@@ -783,6 +783,16 @@ export default function FilesPage() {
             .then(() => {
               emitDataRefresh({ personalFiles: true, analytics: true });
             })}
+          deleteVersion={(version) => deletePersonalFileVersion(historyFile.id!, version.id)
+            .then(() => {
+              emitDataRefresh({ personalFiles: true, analytics: true });
+            })}
+          updateVersionComment={(version, comment, expectedCurrentVersionId) => (
+            updatePersonalFileVersionComment(historyFile.id!, version.id, comment, expectedCurrentVersionId)
+              .then(() => {
+                emitDataRefresh({ personalFiles: true, analytics: true });
+              })
+          )}
           onRestored={() => void fetchTree(currentPath)}
           onClose={() => setHistoryFile(null)}
         />

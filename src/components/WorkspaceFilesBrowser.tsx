@@ -9,7 +9,7 @@ import {
   getWorkspaceFileDownloadUrl,
   getWorkspaceFileVersions,
   getWorkspaceFileVersionDownloadUrl,
-  deleteWorkspaceFileVersion, restoreWorkspaceFileVersion,
+  deleteWorkspaceFileVersion, updateWorkspaceFileVersionComment, restoreWorkspaceFileVersion,
   type WorkspaceFileEntry,
   type WorkspaceFolderEntry,
   type WorkspaceFilesTree,
@@ -711,6 +711,38 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
                   workspaceQuota: true,
                 });
               })
+            : undefined}
+          deleteVersion={writeAllowed
+            ? (version) => deleteWorkspaceFileVersion(
+                workspaceId,
+                historyFile.id,
+                version.id,
+              ).then(() => {
+                emitDataRefresh({
+                  analytics: true,
+                  workspaceId,
+                  workspaceFiles: true,
+                  workspaceQuota: true,
+                });
+              })
+            : undefined}
+          updateVersionComment={writeAllowed
+            ? (version, comment, expectedCurrentVersionId) => (
+                updateWorkspaceFileVersionComment(
+                  workspaceId,
+                  historyFile.id,
+                  version.id,
+                  comment,
+                  expectedCurrentVersionId,
+                ).then(() => {
+                  emitDataRefresh({
+                    analytics: true,
+                    workspaceId,
+                    workspaceFiles: true,
+                    workspaceQuota: true,
+                  });
+                })
+              )
             : undefined}
           onRestored={() => void fetchTree(currentPath)}
           onClose={() => setHistoryFile(null)}
