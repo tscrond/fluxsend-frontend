@@ -28,6 +28,7 @@ import {
 
 // ObjectMetadata-compatible shim so ShareModal / NoteModal still work
 interface FileLike {
+  id?: number;
   name: string;
   content_type: string;
   size: number;
@@ -40,7 +41,7 @@ interface FileLike {
 }
 
 function treeEntryToFileLike(e: TreeEntry): FileLike {
-  return { name: e.name, content_type: e.file_type, size: e.size, date_created: '', date_updated: '', date_deleted: '', md5: e.md5_checksum, media_link: '', bucket: '' };
+  return { id: e.id, name: e.name, content_type: e.file_type, size: e.size, date_created: '', date_updated: '', date_deleted: '', md5: e.md5_checksum, media_link: '', bucket: '' };
 }
 
 function buildTreeFromObjects(path: string, objects: ObjectMetadata[]): TreeResponse {

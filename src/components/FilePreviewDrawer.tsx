@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getNote, getPrivateDownloadToken, getPrivateDownloadUrl, quickShare, saveNote, type TreeEntry } from '@/api';
 import { useToast } from '@/hooks/useToast';
+import { usePersonalFileVersions } from '@/hooks/usePersonalFileVersions';
+import ShareVersionField from '@/components/ShareVersionField';
+import { resolveShareVersionTarget } from '@/lib/shareVersions';
 import {
   Drawer,
   Box,
@@ -86,8 +89,19 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
   const [quickShareLoading, setQuickShareLoading] = useState(false);
   const [quickShareUrl, setQuickShareUrl] = useState<string | null>(null);
   const [quickShareCopied, setQuickShareCopied] = useState(false);
+  const [quickShareSelectedVersionId, setQuickShareSelectedVersionId] = useState('');
+  const [quickShareVersionCopy, setQuickShareVersionCopy] = useState('');
 
   const { toast } = useToast();
+  const versionFileId = open ? file?.id : undefined;
+  const versionData = usePersonalFileVersions(versionFileId);
+  const versionTarget = resolveShareVersionTarget({
+    fileId: versionFileId,
+    selectedVersionId: quickShareSelectedVersionId,
+    versions: versionData.versions,
+    loading: versionData.loading,
+    loadError: versionData.error,
+  });
 
   const kind = useMemo(() => getMediaKind(file), [file]);
   const fileName = file?.name.split('/').pop() || file?.name || '';
@@ -106,6 +120,8 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
       setQuickShareCopied(false);
       setQuickShareLoading(false);
       setQuickSharePassword('');
+      setQuickShareSelectedVersionId('');
+      setQuickShareVersionCopy('');
       return;
     }
 
@@ -173,13 +189,28 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
 
   const handleQuickShare = async () => {
     if (!file) return;
+    if (!versionTarget.valid) {
+      toast('error', versionTarget.message || 'The selected version is unavailable.');
+      return;
+    }
 
     setQuickShareLoading(true);
     try {
-      const res = await quickShare(file.name, quickShareDuration, quickSharePassword || undefined);
+      const res = await quickShare(
+        file.name,
+        quickShareDuration,
+        quickSharePassword || undefined,
+        versionTarget.pinnedVersionId,
+      );
       const url = `${window.location.origin}/share/${res.sharing_token}`;
       setQuickShareUrl(url);
-      toast('success', quickSharePassword ? 'Password-protected link created' : 'Public link created');
+      setQuickShareVersionCopy(versionTarget.confirmation);
+      const pinnedNumber = versionData.versions.find(
+        (version) => version.id === versionTarget.pinnedVersionId,
+      )?.version_number;
+      toast('success', pinnedNumber
+        ? `Version ${pinnedNumber} pinned successfully`
+        : quickSharePassword ? 'Password-protected link created' : 'Public link created');
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to create quick share link');
     } finally {
@@ -353,30 +384,43 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
               <Typography variant="subtitle2" fontWeight={700}>Quick Share Link</Typography>
             </Box>
             {quickShareUrl ? (
-              <TextField
-                fullWidth
-                size="small"
-                value={quickShareUrl}
-                slotProps={{
-                  input: {
-                    readOnly: true,
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <Button
-                          size="small"
-                          onClick={handleCopyQuickShare}
-                          startIcon={quickShareCopied ? <Check size={14} /> : <Copy size={14} />}
-                        >
-                          {quickShareCopied ? 'Copied' : 'Copy'}
-                        </Button>
-                      </InputAdornment>
-                    ),
-                  },
-                }}
-                onClick={(e) => (e.target as HTMLInputElement).select?.()}
-              />
+              <Box className="flex flex-col gap-1.5">
+                <Typography variant="caption" color="text.secondary">
+                  {quickShareVersionCopy}
+                </Typography>
+                <TextField
+                  fullWidth
+                  size="small"
+                  value={quickShareUrl}
+                  slotProps={{
+                    input: {
+                      readOnly: true,
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <Button
+                            size="small"
+                            onClick={handleCopyQuickShare}
+                            startIcon={quickShareCopied ? <Check size={14} /> : <Copy size={14} />}
+                          >
+                            {quickShareCopied ? 'Copied' : 'Copy'}
+                          </Button>
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                  onClick={(e) => (e.target as HTMLInputElement).select?.()}
+                />
+              </Box>
             ) : (
               <Box className="flex flex-col gap-2">
+                <ShareVersionField
+                  fileId={versionFileId}
+                  selectedVersionId={quickShareSelectedVersionId}
+                  versions={versionData.versions}
+                  loading={versionData.loading}
+                  loadError={versionData.error}
+                  onSelectionChange={setQuickShareSelectedVersionId}
+                />
                 <Box className="flex items-center gap-2">
                   <TextField
                     select
@@ -418,7 +462,7 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
                   size="small"
                   startIcon={quickShareLoading ? <CircularProgress size={14} color="inherit" /> : <Link2 size={14} />}
                   onClick={handleQuickShare}
-                  disabled={quickShareLoading || !file}
+                  disabled={quickShareLoading || !file || !versionTarget.valid}
                 >
                   {quickShareLoading ? 'Creating...' : 'Generate Link'}
                 </Button>

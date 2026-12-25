@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { shareFiles } from '@/api';
 import { useToast } from '@/hooks/useToast';
+import { usePersonalFileVersions } from '@/hooks/usePersonalFileVersions';
+import ShareVersionField from '@/components/ShareVersionField';
+import { resolveShareVersionTarget } from '@/lib/shareVersions';
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, Button, IconButton,
   MenuItem, FormControlLabel, Checkbox, Typography, CircularProgress, InputAdornment, Stack,
@@ -8,6 +11,7 @@ import {
 import { X, Send, Copy, Check, Eye, EyeOff } from 'lucide-react';
 
 interface ShareFile {
+  id?: number;
   name: string;
 }
 
@@ -30,13 +34,28 @@ export default function ShareModal({ files, onClose }: Props) {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [shareLinks, setShareLinks] = useState<ShareLink[] | null>(null);
+  const [selectedVersionId, setSelectedVersionId] = useState('');
+  const [shareVersionCopy, setShareVersionCopy] = useState('');
   const { toast } = useToast();
 
   const isSingle = files.length === 1;
+  const versionFileId = isSingle ? files[0]?.id : undefined;
+  const versionData = usePersonalFileVersions(versionFileId);
+  const versionTarget = resolveShareVersionTarget({
+    fileId: versionFileId,
+    selectedVersionId,
+    versions: versionData.versions,
+    loading: versionData.loading,
+    loadError: versionData.error,
+  });
 
   const handleShare = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
+    if (!versionTarget.valid) {
+      toast('error', versionTarget.message || 'The selected version is unavailable.');
+      return;
+    }
     setLoading(true);
     try {
       const res = await shareFiles({
@@ -45,8 +64,10 @@ export default function ShareModal({ files, onClose }: Props) {
         duration,
         send_email: sendEmail,
         password: password || undefined,
+        version_id: versionTarget.pinnedVersionId,
       });
       if (res.sharing_info?.length > 0) {
+        setShareVersionCopy(versionTarget.confirmation);
         setShareLinks(
           res.sharing_info.map((info, i) => ({
             fileName: info.file_name ?? files[i]?.name ?? '',
@@ -108,6 +129,9 @@ export default function ShareModal({ files, onClose }: Props) {
           <DialogContent>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
               {isSingle ? 'Share link created! Copy it below:' : 'Share links created! Copy them below:'}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
+              {shareVersionCopy}
             </Typography>
             <Stack spacing={1.5}>
               {shareLinks.map((link, i) => (
@@ -178,6 +202,20 @@ export default function ShareModal({ files, onClose }: Props) {
                 <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>
               ))}
             </TextField>
+            {isSingle ? (
+              <ShareVersionField
+                fileId={versionFileId}
+                selectedVersionId={selectedVersionId}
+                versions={versionData.versions}
+                loading={versionData.loading}
+                loadError={versionData.error}
+                onSelectionChange={setSelectedVersionId}
+              />
+            ) : (
+              <Typography variant="caption" color="text.secondary">
+                These links will follow each file’s latest version. Share one file at a time to pin a saved version.
+              </Typography>
+            )}
             <TextField
               label="Password (optional)"
               placeholder="Leave blank for no password"
@@ -209,7 +247,7 @@ export default function ShareModal({ files, onClose }: Props) {
             <Button
               type="submit"
               variant="contained"
-              disabled={loading || !email.trim()}
+              disabled={loading || !email.trim() || !versionTarget.valid}
               startIcon={loading ? <CircularProgress size={14} color="inherit" /> : <Send size={14} />}
             >
               {loading ? 'Sharing...' : 'Share'}
