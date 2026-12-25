@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   Button,
@@ -27,6 +27,7 @@ import { Check, Copy, Eye, EyeOff, KeyRound, Trash2 } from 'lucide-react';
 import AnimatedIconSwap from '@/components/AnimatedIconSwap';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import FadeInContent from '@/components/FadeInContent';
+import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 import {
   createWorkspaceAPIKey,
   deleteWorkspaceAPIKey,
@@ -103,6 +104,7 @@ export default function WorkspaceAPIKeysPanel({ workspaceId }: Props) {
   const [apiKeys, setApiKeys] = useState<WorkspaceAPIKey[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [creationCompleted, setCreationCompleted] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<WorkspaceAPIKey | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null);
@@ -112,6 +114,11 @@ export default function WorkspaceAPIKeysPanel({ workspaceId }: Props) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [selectedScopes, setSelectedScopes] = useState<string[]>(['workspaces:read', 'workspaces:files:read']);
+  const creationTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (creationTimerRef.current !== null) window.clearTimeout(creationTimerRef.current);
+  }, []);
 
   useEffect(() => {
     setSessionSecrets(readStoredSecrets(workspaceId));
@@ -177,9 +184,13 @@ export default function WorkspaceAPIKeysPanel({ workspaceId }: Props) {
         [created.id]: created.key,
       });
       setRevealedKeys((prev) => ({ ...prev, [created.id]: false }));
-      setName('');
-      setDescription('');
-      setSelectedScopes(['workspaces:read', 'workspaces:files:read']);
+      setCreationCompleted(true);
+      creationTimerRef.current = window.setTimeout(() => {
+        setName('');
+        setDescription('');
+        setSelectedScopes(['workspaces:read', 'workspaces:files:read']);
+        setCreationCompleted(false);
+      }, 650);
       toast('success', 'Workspace API key created. Copy it now; plaintext is only available after creation.');
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to create workspace API key');
@@ -286,10 +297,19 @@ export default function WorkspaceAPIKeysPanel({ workspaceId }: Props) {
             <Button
               type="submit"
               variant="contained"
-              disabled={creating || !name.trim() || selectedScopes.length === 0}
-              startIcon={creating ? <CircularProgress size={14} color="inherit" /> : <KeyRound size={15} />}
+              className={creationCompleted ? 'confirmation-pulse' : undefined}
+              disabled={creating || creationCompleted || !name.trim() || selectedScopes.length === 0}
             >
-              {creating ? 'Creating…' : 'Create API key'}
+              <AnimatedButtonContent
+                state={creating ? 'loading' : creationCompleted ? 'completed' : 'idle'}
+                minWidth={152}
+                icon={creating
+                  ? <CircularProgress size={14} color="inherit" />
+                  : creationCompleted
+                    ? <Check size={15} />
+                    : <KeyRound size={15} />}
+                label={creating ? 'Creating…' : creationCompleted ? 'Completed' : 'Create API key'}
+              />
             </Button>
           </Box>
         </Box>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -28,6 +28,7 @@ import { Check, Copy, Eye, EyeOff, KeyRound, Trash2 } from 'lucide-react';
 import AnimatedIconSwap from '@/components/AnimatedIconSwap';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import FadeInContent from '@/components/FadeInContent';
+import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 import {
   createPrivateAPIKey,
   deletePrivateAPIKey,
@@ -91,6 +92,7 @@ export default function PrivateAPIKeysPanel() {
   const [apiKeys, setApiKeys] = useState<PrivateAPIKey[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [creationCompleted, setCreationCompleted] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<PrivateAPIKey | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null);
@@ -100,9 +102,14 @@ export default function PrivateAPIKeysPanel() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [selectedScopes, setSelectedScopes] = useState<string[]>(['private_files:read']);
+  const creationTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setSessionSecrets(readStoredSecrets());
+  }, []);
+
+  useEffect(() => () => {
+    if (creationTimerRef.current !== null) window.clearTimeout(creationTimerRef.current);
   }, []);
 
   useEffect(() => {
@@ -165,9 +172,13 @@ export default function PrivateAPIKeysPanel() {
         [created.id]: created.key,
       });
       setRevealedKeys((prev) => ({ ...prev, [created.id]: false }));
-      setName('');
-      setDescription('');
-      setSelectedScopes(['private_files:read']);
+      setCreationCompleted(true);
+      creationTimerRef.current = window.setTimeout(() => {
+        setName('');
+        setDescription('');
+        setSelectedScopes(['private_files:read']);
+        setCreationCompleted(false);
+      }, 650);
       toast('success', 'Private API key created. Copy it now; plaintext is only available after creation.');
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to create private API key');
@@ -277,10 +288,19 @@ export default function PrivateAPIKeysPanel() {
             <Button
               type="submit"
               variant="contained"
-              disabled={creating || !name.trim() || selectedScopes.length === 0}
-              startIcon={creating ? <CircularProgress size={14} color="inherit" /> : <KeyRound size={15} />}
+              className={creationCompleted ? 'confirmation-pulse' : undefined}
+              disabled={creating || creationCompleted || !name.trim() || selectedScopes.length === 0}
             >
-              {creating ? 'Creating…' : 'Create API key'}
+              <AnimatedButtonContent
+                state={creating ? 'loading' : creationCompleted ? 'completed' : 'idle'}
+                minWidth={152}
+                icon={creating
+                  ? <CircularProgress size={14} color="inherit" />
+                  : creationCompleted
+                    ? <Check size={15} />
+                    : <KeyRound size={15} />}
+                label={creating ? 'Creating…' : creationCompleted ? 'Completed' : 'Create API key'}
+              />
             </Button>
           </Box>
         </Box>

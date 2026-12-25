@@ -6,7 +6,7 @@ import {
 } from '@mui/material';
 import {
   HardDrive, LayoutGrid, Folder, ArrowLeft,
-  CloudUpload, ChevronRight, X,
+  CloudUpload, ChevronRight, X, Check,
 } from 'lucide-react';
 import {
   getFolders, getWorkspaceFilesTree,
@@ -15,6 +15,7 @@ import {
 import { useUploadManager } from '@/hooks/useUploadManager';
 import { formatBytes } from '@/lib/utils';
 import SectionSkeleton from '@/components/SectionSkeleton';
+import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 
 interface PendingFile {
   id: number;
@@ -72,10 +73,16 @@ export default function GlobalDragUpload() {
 
   // ── Step 3: upload ─────────────────────────────────────────────────────────
   const [queue, setQueue] = useState<PendingFile[]>([]);
+  const [uploadCompleted, setUploadCompleted] = useState(false);
+  const uploadTimerRef = useRef<number | null>(null);
   const { enqueueUploads, openDrawer } = useUploadManager();
 
   const isWs = destType === 'workspace';
   const segments = getSegments(folderPath, isWs);
+
+  useEffect(() => () => {
+    if (uploadTimerRef.current !== null) window.clearTimeout(uploadTimerRef.current);
+  }, []);
 
   // ── Window drag listeners ──────────────────────────────────────────────────
   useEffect(() => {
@@ -199,7 +206,7 @@ export default function GlobalDragUpload() {
 
   // ── Upload ─────────────────────────────────────────────────────────────────
   const handleUpload = useCallback(() => {
-    if (queue.length === 0) return;
+    if (queue.length === 0 || uploadCompleted) return;
 
     if (destType === 'personal') {
       enqueueUploads({
@@ -220,9 +227,10 @@ export default function GlobalDragUpload() {
       });
     }
 
-    openDrawer();
-    setOpen(false);
-    setTimeout(() => {
+    setUploadCompleted(true);
+    uploadTimerRef.current = window.setTimeout(() => {
+      openDrawer();
+      setOpen(false);
       setStep('destination');
       setDestType(null);
       setSelectedWs(null);
@@ -230,11 +238,13 @@ export default function GlobalDragUpload() {
       setPathInput('');
       setFolders([]);
       setQueue([]);
-    }, 300);
-  }, [destType, enqueueUploads, folderPath, openDrawer, queue, selectedWs]);
+      setUploadCompleted(false);
+    }, 650);
+  }, [destType, enqueueUploads, folderPath, openDrawer, queue, selectedWs, uploadCompleted]);
 
   // ── Close / reset ──────────────────────────────────────────────────────────
   const handleClose = () => {
+    if (uploadCompleted) return;
     setOpen(false);
     setTimeout(() => {
       setStep('destination');
@@ -591,11 +601,21 @@ export default function GlobalDragUpload() {
             </DialogContent>
 
             <DialogActions sx={{ px: 3, pb: 2.5 }}>
-              <Button onClick={handleClose} variant="text">
+              <Button onClick={handleClose} variant="text" disabled={uploadCompleted}>
                 Cancel
               </Button>
-              <Button onClick={handleUpload} variant="contained" disabled={queue.length === 0}>
-                Start background uploads
+              <Button
+                onClick={handleUpload}
+                variant="contained"
+                className={uploadCompleted ? 'confirmation-pulse' : undefined}
+                disabled={queue.length === 0 || uploadCompleted}
+              >
+                <AnimatedButtonContent
+                  state={uploadCompleted ? 'completed' : 'idle'}
+                  minWidth={224}
+                  icon={uploadCompleted ? <Check size={15} /> : <CloudUpload size={15} />}
+                  label={uploadCompleted ? 'Completed' : 'Start background uploads'}
+                />
               </Button>
             </DialogActions>
           </>
