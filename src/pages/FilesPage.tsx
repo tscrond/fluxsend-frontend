@@ -4,6 +4,7 @@ import {
   getPrivateDownloadToken, getPrivateDownloadUrl,
   getPersonalFileVersions, getPersonalFileVersionDownloadUrl, getPersonalFileVersionOperations,
   deletePersonalFileVersion, updatePersonalFileVersionComment, restorePersonalFileVersion,
+  getPersonalFileRetention, updatePersonalFileRetention,
   getUserBucket,
   type TreeEntry, type TreeResponse, type ObjectMetadata,
 } from '@/api';
@@ -776,6 +777,10 @@ export default function FilesPage() {
           fileName={historyFile.name}
           loadPage={(cursor) => getPersonalFileVersions(historyFile.id!, cursor)}
           loadOperations={(cursor) => getPersonalFileVersionOperations(historyFile.id!, cursor)}
+          loadRetention={() => getPersonalFileRetention(historyFile.id!)}
+          updateRetention={(versionRetentionSeconds) => (
+            updatePersonalFileRetention(historyFile.id!, versionRetentionSeconds)
+          )}
           downloadUrl={(versionId, mode) => getPersonalFileVersionDownloadUrl(historyFile.id!, versionId, mode)}
           restoreVersion={(version, expectedCurrentVersionId) => (
             restorePersonalFileVersion(historyFile.id!, version.id, expectedCurrentVersionId)

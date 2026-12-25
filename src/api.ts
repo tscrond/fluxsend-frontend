@@ -886,6 +886,29 @@ export interface FileVersionPage {
   next_cursor?: string;
 }
 
+export const MIN_VERSION_RETENTION_SECONDS = 3600;
+export const MAX_VERSION_RETENTION_SECONDS = 31536000;
+
+export interface FileVersionRetention {
+  version_retention_seconds: number;
+  version_retention_seconds_source: 'plan' | 'workspace' | 'file' | string;
+  version_retention_seconds_override: number | null;
+  plan_version_retention_seconds: number;
+  next_evaluation: string;
+  updated_by: string | null;
+  updated_at: string | null;
+}
+
+export interface PersonalFileVersionRetention extends FileVersionRetention {
+  file_id: number;
+}
+
+export interface WorkspaceFileVersionRetention extends FileVersionRetention {
+  workspace_id: string;
+  workspace_version_retention_seconds: number;
+  file_id: string;
+}
+
 export type VersionOperationAction =
   | 'upload_complete'
   | 'restore'
@@ -956,6 +979,26 @@ export function getPersonalFileVersions(
   const query = new URLSearchParams({ limit: String(limit) });
   if (cursor) query.set('cursor', cursor);
   return request<FileVersionPage>(`/files/${encodeURIComponent(String(fileId))}/versions?${query}`);
+}
+
+export function getPersonalFileRetention(fileId: number): Promise<PersonalFileVersionRetention> {
+  return request<PersonalFileVersionRetention>(
+    `/files/${encodeURIComponent(String(fileId))}/retention`,
+  );
+}
+
+export function updatePersonalFileRetention(
+  fileId: number,
+  versionRetentionSeconds: number | null,
+): Promise<PersonalFileVersionRetention> {
+  return request<PersonalFileVersionRetention>(
+    `/files/${encodeURIComponent(String(fileId))}/retention`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version_retention_seconds: versionRetentionSeconds }),
+    },
+  );
 }
 
 export function getPersonalFileVersionDownloadUrl(
@@ -1319,6 +1362,30 @@ export function getWorkspaceFileVersions(
   if (cursor) query.set('cursor', cursor);
   return request<FileVersionPage>(
     `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions?${query}`,
+  );
+}
+
+export function getWorkspaceFileRetention(
+  workspaceId: string,
+  fileId: string,
+): Promise<WorkspaceFileVersionRetention> {
+  return request<WorkspaceFileVersionRetention>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/retention`,
+  );
+}
+
+export function updateWorkspaceFileRetention(
+  workspaceId: string,
+  fileId: string,
+  versionRetentionSeconds: number | null,
+): Promise<WorkspaceFileVersionRetention> {
+  return request<WorkspaceFileVersionRetention>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/retention`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version_retention_seconds: versionRetentionSeconds }),
+    },
   );
 }
 
