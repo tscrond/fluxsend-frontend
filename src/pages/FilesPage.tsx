@@ -15,6 +15,7 @@ import ShareModal from '@/components/ShareModal';
 import FilePreviewDrawer from '@/components/FilePreviewDrawer';
 import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
 import PageLoadingState from '@/components/PageLoadingState';
+import RefreshButton from '@/components/RefreshButton';
 import {
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
   Paper, Typography, TextField, InputAdornment, IconButton, Menu, MenuItem,
@@ -25,7 +26,7 @@ import {
 import {
   Download, Trash2, Share2, Search, FileQuestion, MoreVertical,
   Folder, FolderOpen, MoveRight, AlertTriangle, X,
-  Eye, History, RefreshCw, ChevronRight,
+  Eye, History, ChevronRight,
 } from 'lucide-react';
 
 // ObjectMetadata-compatible shim so ShareModal / NoteModal still work
@@ -346,9 +347,7 @@ export default function FilesPage() {
             {totalItems} item{totalItems !== 1 ? 's' : ''} in this folder
           </Typography>
         </div>
-        <IconButton size="small" aria-label="Refresh files" onClick={() => fetchTree(currentPath)} disabled={loading}>
-          <RefreshCw size={16} />
-        </IconButton>
+        <RefreshButton label="Refresh files" onClick={() => void fetchTree(currentPath)} busy={loading} />
       </Box>
 
       {/* Breadcrumbs */}

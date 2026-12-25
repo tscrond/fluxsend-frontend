@@ -1,8 +1,10 @@
 import { useEffect, useState, useCallback } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useAuth } from '@/hooks/useAuth';
 import { getUserStats, listWorkspaces, getWorkspaceQuota, type UserStats, type Workspace, type WorkspaceQuota } from '@/api';
 import { onDataRefresh } from '@/lib/dataRefresh';
 import PageLoadingState from '@/components/PageLoadingState';
+import RefreshButton from '@/components/RefreshButton';
 import {
   Typography,
   Paper,
@@ -11,8 +13,6 @@ import {
   Divider,
   Alert,
   Box,
-  IconButton,
-  Tooltip,
   useTheme,
 } from '@mui/material';
 import {
@@ -23,7 +23,6 @@ import {
   LayoutGrid,
   TrendingUp,
   Activity,
-  RefreshCw,
 } from 'lucide-react';
 import {
   BarChart,
@@ -194,6 +193,7 @@ function mergeDailyActivity(
 export default function AnalyticsPage() {
   const { user } = useAuth();
   const theme = useTheme();
+  const reduceMotion = useReducedMotion();
   const [stats, setStats] = useState<UserStats | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [wsQuotas, setWsQuotas] = useState<Record<string, WorkspaceQuota>>({});
@@ -260,7 +260,12 @@ export default function AnalyticsPage() {
   if (!stats) return null;
 
   return (
-    <div>
+    <motion.div
+      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+      style={{ willChange: reduceMotion ? undefined : 'transform, opacity' }}
+    >
       {/* Header */}
       <Box className="mb-6 flex items-start justify-between gap-3 flex-wrap">
         <div>
@@ -269,13 +274,7 @@ export default function AnalyticsPage() {
             Your storage and usage overview
           </Typography>
         </div>
-        <Tooltip title="Refresh analytics">
-          <span>
-            <IconButton size="small" aria-label="Refresh analytics" onClick={load} disabled={loading}>
-              <RefreshCw size={16} />
-            </IconButton>
-          </span>
-        </Tooltip>
+        <RefreshButton label="Refresh analytics" onClick={() => void load()} busy={loading} />
       </Box>
 
       {/* Plan banner */}
@@ -391,7 +390,7 @@ export default function AnalyticsPage() {
           </ResponsiveContainer>
         </Box>
       </Paper>
-    </div>
+    </motion.div>
   );
 }
 

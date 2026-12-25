@@ -113,6 +113,47 @@ p {
     box-shadow var(--motion-normal) var(--motion-ease);
 }
 
+.hold-confirm-button {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hold-confirm-fill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: rgba(255, 255, 255, 0.24);
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.hold-confirm-button.is-holding .hold-confirm-fill {
+  animation: hold-confirm-fill 1200ms linear forwards;
+}
+
+.confirmation-pulse {
+  animation: confirmation-pulse 520ms var(--motion-ease);
+}
+
+.hold-confirm-label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (pointer: coarse) {
+  .hold-confirm-button {
+    min-height: 52px;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .surface-card:hover {
     transform: translateY(-2px);
@@ -169,6 +210,27 @@ p {
   }
 }
 
+@keyframes hold-confirm-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes confirmation-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  38% {
+    transform: scale(1.04);
+  }
+
+  72% {
+    transform: scale(0.995);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -197,6 +259,10 @@ p {
     animation: none;
     opacity: 1;
     transform: none;
+  }
+
+  .hold-confirm-button.is-holding .hold-confirm-fill {
+    animation-duration: 1200ms !important;
   }
 }
 

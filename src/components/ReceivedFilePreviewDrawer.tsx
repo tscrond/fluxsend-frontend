@@ -17,6 +17,8 @@ import {
   Alert,
 } from '@mui/material';
 import { X, Eye, Image as ImageIcon, Music2, Video, FileText, ExternalLink, Download, Lock, EyeOff } from 'lucide-react';
+import AnimatedIconSwap from '@/components/AnimatedIconSwap';
+import SectionSkeleton from '@/components/SectionSkeleton';
 
 interface Props {
   open: boolean;
@@ -150,11 +152,7 @@ export default function ReceivedFilePreviewDrawer({ open, file, onClose }: Props
 
   const renderPreview = () => {
     if (!file) {
-      return (
-        <Box className="flex items-center justify-center" sx={{ minHeight: 260 }}>
-          <CircularProgress />
-        </Box>
-      );
+      return <SectionSkeleton label="Loading shared file preview" variant="preview" />;
     }
 
     if (expired) {
@@ -283,7 +281,9 @@ export default function ReceivedFilePreviewDrawer({ open, file, onClose }: Props
                               onClick={() => setShowPassword((v) => !v)}
                               edge="end"
                             >
-                              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                              <AnimatedIconSwap state={showPassword ? 'hidden' : 'visible'} size={16}>
+                                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                              </AnimatedIconSwap>
                             </IconButton>
                           </InputAdornment>
                         ),

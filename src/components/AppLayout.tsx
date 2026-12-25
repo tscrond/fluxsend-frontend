@@ -42,6 +42,7 @@ import {
   X,
 } from 'lucide-react';
 import GlobalDragUpload from '@/components/GlobalDragUpload';
+import AnimatedIconSwap from '@/components/AnimatedIconSwap';
 
 const DRAWER_WIDTH = 248;
 
@@ -306,7 +307,9 @@ export default function AppLayout() {
               size="small"
               sx={{ mr: 0.5 }}
             >
-              {mode === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+              <AnimatedIconSwap state={mode} size={20}>
+                {mode === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+              </AnimatedIconSwap>
             </IconButton>
             <IconButton aria-label="Open account menu" onClick={(e) => setAnchorEl(e.currentTarget)} size="small">
               <Avatar

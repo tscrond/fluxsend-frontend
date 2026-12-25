@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   getWorkspaceMembers,
   getWorkspaceInvites,
@@ -21,12 +22,12 @@ import { formatDateFull, formatBytes } from '@/lib/utils';
 import WorkspaceAPIKeysPanel from '@/components/WorkspaceAPIKeysPanel';
 import WorkspaceMemberSharePermission from '@/components/WorkspaceMemberSharePermission';
 import WorkspaceSharesPanel from '@/components/WorkspaceSharesPanel';
+import SectionSkeleton from '@/components/SectionSkeleton';
 import {
   Box,
   Paper,
   Typography,
   Button,
-  CircularProgress,
   Chip,
   Tabs,
   Tab,
@@ -45,8 +46,9 @@ import {
   Tooltip,
   LinearProgress,
 } from '@mui/material';
-import { ArrowLeft, Users, Trash2, Mail, Pencil, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Users, Trash2, Mail, Pencil } from 'lucide-react';
 import WorkspaceFilesBrowser from '@/components/WorkspaceFilesBrowser';
+import RefreshButton from '@/components/RefreshButton';
 
 function slugify(value: string): string {
   return value
@@ -72,6 +74,7 @@ export default function WorkspaceDetailPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
+  const reduceMotion = useReducedMotion();
 
   // Workspace info passed via navigation state from the list page
   const workspace: Workspace | undefined = (location.state as { workspace?: Workspace })?.workspace;
@@ -306,12 +309,21 @@ export default function WorkspaceDetailPage() {
         )}
       </Tabs>
 
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={tab}
+          initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+          transition={reduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
+          style={{ willChange: reduceMotion ? undefined : 'transform, opacity' }}
+        >
       {/* Members tab */}
       {tab === 'members' && (
         <Paper variant="outlined">
           {loadingMembers ? (
-            <Box className="flex items-center justify-center py-12">
-              <CircularProgress />
+            <Box sx={{ p: 3 }}>
+              <SectionSkeleton label="Loading workspace members" variant="table" rows={4} />
             </Box>
           ) : members.length === 0 ? (
             <Box className="flex flex-col items-center py-12">
@@ -383,17 +395,11 @@ export default function WorkspaceDetailPage() {
               <Typography variant="subtitle2" fontWeight={700}>
                 Plan limits
               </Typography>
-              <Tooltip title="Refresh quota">
-                <span>
-                  <IconButton size="small" aria-label="Refresh plan limits" onClick={loadQuota} disabled={loadingQuota}>
-                    <RefreshCw size={16} />
-                  </IconButton>
-                </span>
-              </Tooltip>
+              <RefreshButton label="Refresh plan limits" onClick={() => void loadQuota()} busy={loadingQuota} />
             </Box>
             <Paper variant="outlined" sx={{ p: 2.5 }}>
               {loadingQuota ? (
-                <Box className="flex justify-center py-6"><CircularProgress size={24} /></Box>
+                <SectionSkeleton label="Loading plan limits" variant="panel" rows={4} />
               ) : quota ? (
                 <Box className="flex flex-col gap-4">
                   {[
@@ -523,7 +529,7 @@ export default function WorkspaceDetailPage() {
               Manage members
             </Typography>
             {loadingMembers ? (
-              <Box className="flex justify-center py-8"><CircularProgress /></Box>
+              <SectionSkeleton label="Loading manageable members" variant="table" rows={4} />
             ) : (
               <Paper variant="outlined">
                 <TableContainer>
@@ -670,7 +676,7 @@ export default function WorkspaceDetailPage() {
               Pending invites
             </Typography>
             {loadingMembers ? (
-              <Box className="flex justify-center py-8"><CircularProgress /></Box>
+              <SectionSkeleton label="Loading workspace invitations" variant="panel" rows={3} />
             ) : invites.length === 0 ? (
               <Paper variant="outlined">
                 <Box className="flex flex-col items-center py-10">
@@ -728,6 +734,8 @@ export default function WorkspaceDetailPage() {
           </div>
         </Box>
       )}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

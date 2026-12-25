@@ -13,8 +13,10 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { RefreshCw, Share2, Trash2 } from 'lucide-react';
+import { Share2, Trash2 } from 'lucide-react';
 import { listWorkspaceShares, revokeWorkspaceShare, type WorkspaceShare } from '@/api';
+import RefreshButton from '@/components/RefreshButton';
+import SectionSkeleton from '@/components/SectionSkeleton';
 import { useToast } from '@/hooks/useToast';
 import { formatDateFull } from '@/lib/utils';
 
@@ -78,19 +80,11 @@ export default function WorkspaceSharesPanel({ workspaceId }: Props) {
             Active links created by members with sharing permission.
           </Typography>
         </Box>
-        <Button
-          variant="outlined"
-          size="small"
-          startIcon={<RefreshCw size={14} />}
-          onClick={() => void loadShares()}
-          disabled={loading}
-        >
-          Refresh
-        </Button>
+        <RefreshButton label="Refresh workspace shares" onClick={() => void loadShares()} busy={loading} />
       </Box>
 
       {loading ? (
-        <Box className="flex justify-center py-16" role="status" aria-label="Loading workspace shares"><CircularProgress /></Box>
+        <SectionSkeleton label="Loading workspace shares" variant="table" rows={4} />
       ) : shares.length === 0 ? (
         <Paper variant="outlined" className="flex flex-col items-center py-16 text-center">
           <Share2 size={44} className="text-slate-400 mb-3" />

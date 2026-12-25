@@ -25,6 +25,9 @@ import {
   Typography,
 } from '@mui/material';
 import { Check, Copy, Eye, EyeOff, KeyRound, Trash2 } from 'lucide-react';
+import AnimatedIconSwap from '@/components/AnimatedIconSwap';
+import SectionSkeleton from '@/components/SectionSkeleton';
+import FadeInContent from '@/components/FadeInContent';
 import {
   createPrivateAPIKey,
   deletePrivateAPIKey,
@@ -296,16 +299,19 @@ export default function PrivateAPIKeysPanel() {
         </Box>
 
         {loading ? (
-          <Box className="flex items-center justify-center py-10" role="status" aria-label="Loading private API keys">
-            <CircularProgress />
+          <Box sx={{ p: 2.5 }}>
+            <SectionSkeleton label="Loading private API keys" variant="table" rows={4} />
           </Box>
         ) : apiKeys.length === 0 ? (
-          <Box className="flex flex-col items-center py-12">
-            <KeyRound size={40} className="text-slate-400 mb-3" />
-            <Typography variant="body2" color="text.secondary">No private API keys yet</Typography>
-          </Box>
+          <FadeInContent>
+            <Box className="flex flex-col items-center py-12">
+              <KeyRound size={40} className="text-slate-400 mb-3" />
+              <Typography variant="body2" color="text.secondary">No private API keys yet</Typography>
+            </Box>
+          </FadeInContent>
         ) : (
-          <TableContainer>
+          <FadeInContent>
+            <TableContainer>
             <Table size="small" sx={{ minWidth: 760 }}>
               <TableHead>
                 <TableRow>
@@ -370,12 +376,16 @@ export default function PrivateAPIKeysPanel() {
                                             setRevealedKeys((prev) => ({ ...prev, [apiKey.id]: !prev[apiKey.id] }))
                                           }
                                         >
-                                          {isRevealed ? <EyeOff size={16} /> : <Eye size={16} />}
+                                          <AnimatedIconSwap state={isRevealed ? 'hidden' : 'visible'} size={16}>
+                                            {isRevealed ? <EyeOff size={16} /> : <Eye size={16} />}
+                                          </AnimatedIconSwap>
                                         </IconButton>
                                       </Tooltip>
                                       <Tooltip title={copiedKeyId === apiKey.id ? 'Copied' : 'Copy plaintext'}>
                                         <IconButton size="small" aria-label={`Copy plaintext for ${apiKey.name}`} onClick={() => handleCopy(apiKey.id)}>
-                                          {copiedKeyId === apiKey.id ? <Check size={16} /> : <Copy size={16} />}
+                                          <AnimatedIconSwap state={copiedKeyId === apiKey.id ? 'copied' : 'copy'} size={16}>
+                                            {copiedKeyId === apiKey.id ? <Check size={16} /> : <Copy size={16} />}
+                                          </AnimatedIconSwap>
                                         </IconButton>
                                       </Tooltip>
                                     </Box>
@@ -410,7 +420,8 @@ export default function PrivateAPIKeysPanel() {
                 })}
               </TableBody>
             </Table>
-          </TableContainer>
+            </TableContainer>
+          </FadeInContent>
         )}
       </Paper>
 

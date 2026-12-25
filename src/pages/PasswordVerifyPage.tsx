@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Button, CircularProgress, Stack, Typography } from '@mui/material';
+import { Button, Skeleton, Stack, Typography } from '@mui/material';
 import { passwordVerifyNewUser, ApiError } from '@/api';
 import AuthStatusPage from '@/components/AuthStatusPage';
 
@@ -52,7 +52,7 @@ export default function PasswordVerifyPage() {
   return (
     <AuthStatusPage title="Confirm your email">
       <Stack spacing={2} alignItems="flex-start">
-        {status === 'pending' && <CircularProgress size={24} />}
+        {status === 'pending' && <Skeleton variant="rounded" width={180} height={24} />}
         <Typography role="status" aria-live="polite" color="text.secondary">
           {message}
         </Typography>

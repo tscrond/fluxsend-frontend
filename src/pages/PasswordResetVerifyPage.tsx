@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Alert, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Button, Skeleton, Stack, TextField, Typography } from '@mui/material';
 import { ApiError, verifyPasswordReset } from '@/api';
 import AuthStatusPage from '@/components/AuthStatusPage';
 
@@ -90,7 +90,7 @@ export default function PasswordResetVerifyPage() {
   return (
     <AuthStatusPage title="Reset your password">
       <Stack spacing={2}>
-        {(phase === 'verifying' || phase === 'resetting') && <CircularProgress size={24} />}
+        {(phase === 'verifying' || phase === 'resetting') && <Skeleton variant="rounded" width={220} height={28} />}
         <Typography role="status" aria-live="polite" color="text.secondary">
           {message}
         </Typography>

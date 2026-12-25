@@ -18,6 +18,8 @@ import {
 } from '@/api';
 import WorkspaceFilePreviewDrawer from '@/components/WorkspaceFilePreviewDrawer';
 import PageLoadingState from '@/components/PageLoadingState';
+import RefreshButton from '@/components/RefreshButton';
+import SectionSkeleton from '@/components/SectionSkeleton';
 import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
 import WorkspaceShareModal from '@/components/WorkspaceShareModal';
 import { useUploadManager } from '@/hooks/useUploadManager';
@@ -34,7 +36,7 @@ import {
 import {
   Download, Trash2, Search, FileQuestion, MoreVertical,
   Folder, FolderOpen, MoveRight, AlertTriangle, X, Eye,
-  Upload, FolderPlus, RefreshCw, History,
+  Upload, FolderPlus, History,
   Share2, ChevronRight,
 } from 'lucide-react';
 import type { } from 'react'; // keep React in scope
@@ -284,13 +286,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
       {/* Toolbar */}
       <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          <Tooltip title="Refresh files">
-            <span>
-              <IconButton size="small" aria-label="Refresh folder" onClick={() => fetchTree(currentPath)} disabled={loading}>
-                <RefreshCw size={16} />
-              </IconButton>
-            </span>
-          </Tooltip>
+          <RefreshButton label="Refresh folder" onClick={() => void fetchTree(currentPath)} busy={loading} />
           {writeAllowed && (
             <>
               <input
@@ -371,7 +367,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
       </Breadcrumbs>
 
       {loading && (
-        <Box className="flex justify-center py-4" role="status" aria-label="Refreshing workspace files"><CircularProgress size={24} /></Box>
+        <SectionSkeleton label="Refreshing workspace files" variant="table" rows={4} />
       )}
 
       {!loading && totalItems === 0 ? (

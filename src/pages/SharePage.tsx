@@ -20,6 +20,8 @@ import {
   type WorkspaceShareInfo,
 } from '@/api';
 import { useAuth } from '@/hooks/useAuth';
+import AnimatedIconSwap from '@/components/AnimatedIconSwap';
+import SectionSkeleton from '@/components/SectionSkeleton';
 
 const MAX_ATTEMPTS = 5;
 
@@ -226,10 +228,11 @@ export default function SharePage({ workspaceShare = false }: Props) {
 
   if (state.kind === 'loading') {
     return card(
-      <Box className="flex flex-col items-center gap-3 py-4" role="status" aria-live="polite">
+      <Box className="flex flex-col items-center gap-3 py-4">
         {logo}
-        <CircularProgress size={28} />
-        <Typography variant="body2" color="text.secondary">Loading share…</Typography>
+        <Box sx={{ width: '100%' }}>
+          <SectionSkeleton label="Loading share" variant="panel" rows={5} />
+        </Box>
       </Box>,
     );
   }
@@ -405,7 +408,9 @@ export default function SharePage({ workspaceShare = false }: Props) {
                   onClick={() => setShowPassword((v) => !v)}
                   edge="end"
                 >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  <AnimatedIconSwap state={showPassword ? 'hidden' : 'visible'} size={16}>
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </AnimatedIconSwap>
                 </IconButton>
               </InputAdornment>
             ),

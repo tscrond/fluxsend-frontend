@@ -91,7 +91,7 @@ describe('WorkspaceSharesPanel', () => {
     await waitFor(() => expect(screen.queryByText('/reports/report.pdf')).toBeNull());
     expect(screen.getByText('/reports/plan.pdf')).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    await user.click(screen.getByRole('button', { name: 'Refresh workspace shares' }));
     await waitFor(() => expect(apiMocks.listWorkspaceShares).toHaveBeenCalledTimes(2));
   });
 });

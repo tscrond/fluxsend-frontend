@@ -41,6 +41,7 @@ import {
   activityVersionLabel,
   type VersionActivityCopy,
 } from '@/components/versionActivityCopy';
+import SectionSkeleton from '@/components/SectionSkeleton';
 
 const MAX_COMMENT_LENGTH = 280;
 
@@ -599,13 +600,8 @@ export default function FileVersionHistoryDialog({
                 Version retention
               </Typography>
               {retentionLoading ? (
-                <Box
-                  sx={{ display: 'flex', alignItems: 'center', gap: 1.25, py: 1.5 }}
-                  role="status"
-                  aria-live="polite"
-                >
-                  <CircularProgress size={16} />
-                  <Typography variant="body2" color="text.secondary">Loading retention policy…</Typography>
+                <Box sx={{ py: 1.5 }}>
+                  <SectionSkeleton label="Loading retention policy…" variant="panel" rows={3} showHeading={false} />
                 </Box>
               ) : retentionError ? (
                 <Alert
@@ -764,13 +760,8 @@ export default function FileVersionHistoryDialog({
                 )}
               </Box>
               {operationsLoading ? (
-                <Box
-                  sx={{ display: 'flex', alignItems: 'center', gap: 1.25, py: 1.5 }}
-                  role="status"
-                  aria-live="polite"
-                >
-                  <CircularProgress size={16} />
-                  <Typography variant="body2" color="text.secondary">{activityCopy.loading}</Typography>
+                <Box sx={{ py: 1.5 }}>
+                  <SectionSkeleton label={activityCopy.loading} variant="panel" rows={4} showHeading={false} />
                 </Box>
               ) : operationsError && operations.length === 0 ? (
                 <Alert
@@ -875,9 +866,8 @@ export default function FileVersionHistoryDialog({
             </Box>
           )}
           {loading ? (
-            <Box className="flex flex-col items-center gap-3 py-10" role="status" aria-live="polite">
-              <CircularProgress size={28} />
-              <Typography variant="body2" color="text.secondary">Loading versions…</Typography>
+            <Box sx={{ py: 3 }}>
+              <SectionSkeleton label="Loading versions" variant="table" rows={5} />
             </Box>
           ) : error && versions.length === 0 ? (
             <Alert

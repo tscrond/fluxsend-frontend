@@ -10,18 +10,17 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  IconButton,
   Stack,
   Tab,
   Tabs,
   TextField,
   Typography,
 } from '@mui/material';
-import { Database, KeyRound, Link2, Moon, Sun } from 'lucide-react';
+import { Database, KeyRound, Link2 } from 'lucide-react';
 import { ApiError, passwordLogin, passwordRegister, requestPasswordReset } from '@/api';
 import { useAuth } from '@/hooks/useAuth';
-import { useThemeMode } from '@/hooks/useThemeMode';
 import { useToast } from '@/hooks/useToast';
+import PageLoadingState from '@/components/PageLoadingState';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -40,7 +39,6 @@ function validateCredentials(emailRaw: string, password: string): string | null 
 export default function LoginPage() {
   const { isAuthenticated, isLoading, authProviders, login, refresh } = useAuth();
   const { toast } = useToast();
-  const { mode, toggleMode } = useThemeMode();
   const [search] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -67,8 +65,10 @@ export default function LoginPage() {
 
   if (isLoading) {
     return (
-      <Box className="flex items-center justify-center h-screen" sx={{ bgcolor: 'background.default' }}>
-        <CircularProgress />
+      <Box sx={{ minHeight: '100vh', p: { xs: 3, sm: 6 }, bgcolor: 'background.default' }}>
+        <Box sx={{ maxWidth: 480, mx: 'auto' }}>
+          <PageLoadingState label="Checking sign in status" />
+        </Box>
       </Box>
     );
   }
@@ -183,20 +183,13 @@ export default function LoginPage() {
           }}
         >
           <Box className="login-form-enter" sx={{ width: '100%', maxWidth: 480, mx: 'auto' }}>
-            <Box className="mb-6 flex items-center justify-between gap-3">
+            <Box className="mb-6 flex items-center gap-3">
               <Box className="flex items-center gap-3">
                 <img src="/fs.png" alt="" width="32" height="32" />
                 <Typography component="span" sx={{ fontWeight: 700, letterSpacing: '-0.035em' }}>
                   FLUX<span style={{ color: 'secondary.main' }}>SEND</span>
                 </Typography>
               </Box>
-              <IconButton
-                aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                onClick={toggleMode}
-                size="small"
-              >
-                {mode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-              </IconButton>
             </Box>
 
             <Typography variant="h4" component="h1" sx={{ mb: 1 }}>

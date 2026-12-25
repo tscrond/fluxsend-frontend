@@ -14,6 +14,7 @@ import {
 } from '@/api';
 import { useUploadManager } from '@/hooks/useUploadManager';
 import { formatBytes } from '@/lib/utils';
+import SectionSkeleton from '@/components/SectionSkeleton';
 
 interface PendingFile {
   id: number;
@@ -360,8 +361,8 @@ export default function GlobalDragUpload() {
               {/* Workspace list */}
               {destType === 'workspace' && (
                 loadingWs ? (
-                  <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
-                    <CircularProgress size={24} />
+                  <Box sx={{ py: 2 }}>
+                    <SectionSkeleton label="Loading workspaces" variant="panel" rows={2} showHeading={false} />
                   </Box>
                 ) : workspaces.length === 0 ? (
                   <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
@@ -466,8 +467,8 @@ export default function GlobalDragUpload() {
                 }}
               >
                 {loadingFolders ? (
-                  <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}>
-                    <CircularProgress size={24} />
+                  <Box sx={{ p: 2 }}>
+                    <SectionSkeleton label="Loading folders" variant="panel" rows={3} showHeading={false} />
                   </Box>
                 ) : folders.length === 0 ? (
                   <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 5, gap: 1 }}>
