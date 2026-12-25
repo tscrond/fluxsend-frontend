@@ -1,13 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-
-type Mode = 'light' | 'dark';
-
-interface ThemeModeContextValue {
-  mode: Mode;
-  toggleMode: () => void;
-}
-
-const ThemeModeContext = createContext<ThemeModeContextValue | null>(null);
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ThemeModeContext, type Mode } from '@/hooks/useThemeMode';
 
 function getInitialMode(): Mode {
   const stored = localStorage.getItem('theme-mode');
@@ -30,10 +22,4 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ mode, toggleMode }), [mode, toggleMode]);
 
   return <ThemeModeContext value={value}>{children}</ThemeModeContext>;
-}
-
-export function useThemeMode(): ThemeModeContextValue {
-  const ctx = useContext(ThemeModeContext);
-  if (!ctx) throw new Error('useThemeMode must be used within ThemeModeProvider');
-  return ctx;
 }

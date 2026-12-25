@@ -64,37 +64,37 @@ const otherNavItems = [
 export default function AppLayout() {
   const { user, logout } = useAuth();
   const { mode, toggleMode } = useThemeMode();
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [previousPathname, setPreviousPathname] = useState(location.pathname);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [unseenCount, setUnseenCount] = useState(0);
   const [pendingInviteCount, setPendingInviteCount] = useState(0);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const location = useLocation();
   const navigate = useNavigate();
   const { drawerOpen, openDrawer, closeDrawer, pendingCount, activeCount, failedCount } = useUploadManager();
 
-  const fetchUnseenCount = useCallback(async () => {
-    try {
-      const { count } = await getUnseenReceivedCount();
-      setUnseenCount(count);
-    } catch {
-      // silently ignore
-    }
-  }, []);
-
-  const fetchPendingInviteCount = useCallback(async () => {
-    try {
-      const invites = await getMyInvites();
-      setPendingInviteCount(invites.length);
-    } catch {
-      // silently ignore
-    }
-  }, []);
-
-  useEffect(() => {
+  if (previousPathname !== location.pathname) {
+    setPreviousPathname(location.pathname);
     setMobileOpen(false);
-  }, [location.pathname]);
+  }
+
+  const fetchUnseenCount = useCallback(() => {
+    void getUnseenReceivedCount()
+      .then(({ count }) => setUnseenCount(count))
+      .catch(() => {
+        // silently ignore
+      });
+  }, []);
+
+  const fetchPendingInviteCount = useCallback(() => {
+    void getMyInvites()
+      .then((invites) => setPendingInviteCount(invites.length))
+      .catch(() => {
+        // silently ignore
+      });
+  }, []);
 
   // Fetch counts on mount, window focus, and invite-changed events
   useEffect(() => {

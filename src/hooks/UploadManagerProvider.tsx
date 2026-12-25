@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   UploadCancelledError,
   deletePersonalFileVersion,
@@ -6,72 +6,24 @@ import {
   getStorageQuotaError,
   uploadFile,
   uploadWorkspaceFile,
-  type StorageQuotaErrorDetails,
   type UploadFileOptions,
 } from '@/api';
 import { useToast } from '@/hooks/useToast';
 import { emitDataRefresh } from '@/lib/dataRefresh';
+import {
+  UploadManagerContext,
+  type UploadItem,
+  type UploadSource,
+  type UploadTarget,
+} from '@/hooks/useUploadManager';
 
 const MAX_CONCURRENT_UPLOADS = 3;
-
-export type UploadSource = 'upload-page' | 'global-drag' | 'workspace-browser';
-export type UploadStatus = 'queued' | 'uploading' | 'success' | 'error' | 'cancelled';
-
-export interface PersonalUploadTarget {
-  kind: 'personal';
-  folder?: string;
-}
-
-export interface WorkspaceUploadTarget {
-  kind: 'workspace';
-  workspaceId: string;
-  workspaceName: string;
-  folder?: string;
-}
-
-export type UploadTarget = PersonalUploadTarget | WorkspaceUploadTarget;
-
-export interface UploadItem {
-  id: number;
-  file: File;
-  fileName: string;
-  size: number;
-  source: UploadSource;
-  target: UploadTarget;
-  status: UploadStatus;
-  progress: number;
-  error?: string;
-  quotaRecovery?: StorageQuotaErrorDetails;
-  createdAt: number;
-  updatedAt: number;
-}
 
 interface EnqueueUploadsParams {
   files: File[];
   source: UploadSource;
   target: UploadTarget;
 }
-
-interface UploadManagerContextValue {
-  uploads: UploadItem[];
-  activeCount: number;
-  pendingCount: number;
-  failedCount: number;
-  completedCount: number;
-  drawerOpen: boolean;
-  enqueueUploads: (params: EnqueueUploadsParams) => UploadItem[];
-  cancelUpload: (id: number) => void;
-  cancelAllUploads: () => void;
-  retryUpload: (id: number) => void;
-  retryFailedUploads: () => void;
-  deleteOldestVersionAndRetry: (id: number) => Promise<boolean>;
-  removeUpload: (id: number) => void;
-  clearCompleted: () => void;
-  openDrawer: () => void;
-  closeDrawer: () => void;
-}
-
-const UploadManagerContext = createContext<UploadManagerContextValue | null>(null);
 
 let nextUploadId = 0;
 
@@ -332,7 +284,7 @@ export function UploadManagerProvider({ children }: { children: ReactNode }) {
     setUploads((prev) => prev.filter((item) => item.status !== 'success'));
   }, []);
 
-  const value = useMemo<UploadManagerContextValue>(() => {
+  const value = useMemo(() => {
     const activeCount = uploads.filter((item) => item.status === 'queued' || item.status === 'uploading').length;
     const failedCount = uploads.filter((item) => item.status === 'error' || item.status === 'cancelled').length;
     const completedCount = uploads.filter((item) => item.status === 'success').length;
@@ -363,12 +315,4 @@ export function UploadManagerProvider({ children }: { children: ReactNode }) {
       {children}
     </UploadManagerContext>
   );
-}
-
-export function useUploadManager(): UploadManagerContextValue {
-  const context = useContext(UploadManagerContext);
-  if (!context) {
-    throw new Error('useUploadManager must be used within UploadManagerProvider');
-  }
-  return context;
 }

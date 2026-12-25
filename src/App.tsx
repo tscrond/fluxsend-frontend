@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import { ThemeProvider, createTheme, CssBaseline } from '@mui/material';
-import { AuthProvider } from '@/hooks/useAuth';
-import { ToastProvider } from '@/hooks/useToast';
-import { ThemeModeProvider, useThemeMode } from '@/hooks/useThemeMode';
-import { UploadManagerProvider } from '@/hooks/useUploadManager';
+import { AuthProvider } from '@/hooks/AuthProvider';
+import { ToastProvider } from '@/hooks/ToastProvider';
+import { ThemeModeProvider } from '@/hooks/ThemeModeProvider';
+import { useThemeMode } from '@/hooks/useThemeMode';
+import { UploadManagerProvider } from '@/hooks/UploadManagerProvider';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AppLayout from '@/components/AppLayout';
 import LoginPage from '@/pages/LoginPage';

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
+import { useState, useEffect, useCallback, type ReactNode } from 'react';
 import {
   checkAuth,
   getUserData,
@@ -10,20 +10,7 @@ import {
   type UserData,
   type UserIdentity,
 } from '@/api';
-
-interface AuthContextValue {
-  user: UserData | null;
-  isLoading: boolean;
-  isAuthenticated: boolean;
-  authProviders: AuthProviders;
-  identities: UserIdentity[];
-  hasPasswordIdentity: boolean;
-  login: (provider: string) => void;
-  logout: () => Promise<void>;
-  refresh: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null);
+import { AuthContext } from '@/hooks/useAuth';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserData | null>(null);
@@ -94,10 +81,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext>
   );
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
-  return ctx;
 }

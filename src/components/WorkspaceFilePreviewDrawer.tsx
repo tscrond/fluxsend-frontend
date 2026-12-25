@@ -75,7 +75,6 @@ export default function WorkspaceFilePreviewDrawer({ open, file, workspaceId, on
     if (kind === 'audio') {
       return (
         <Box className="flex items-center justify-center" sx={{ minHeight: 160 }}>
-          {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
           <audio controls src={inlineUrl} style={{ width: '100%' }} />
         </Box>
       );
@@ -84,7 +83,6 @@ export default function WorkspaceFilePreviewDrawer({ open, file, workspaceId, on
     if (kind === 'video') {
       return (
         <Box className="flex items-center justify-center" sx={{ minHeight: 240 }}>
-          {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
           <video controls src={inlineUrl} style={{ width: '100%', maxHeight: 520, borderRadius: 12 }} />
         </Box>
       );
