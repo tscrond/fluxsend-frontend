@@ -5,9 +5,10 @@ import { useToast } from '@/hooks/useToast';
 import { ApiError, deleteAccount, requestPasswordAttach, requestSelfPasswordReset } from '@/api';
 import {
   Box, Paper, Typography, Avatar, Button, Dialog, DialogTitle, DialogContent,
-  DialogActions, TextField, Checkbox, FormControlLabel, Alert, Chip, CircularProgress, Stack,
+  DialogActions, TextField, Checkbox, FormControlLabel, Alert, Chip, Stack,
 } from '@mui/material';
 import { User, Shield, Trash2, AlertTriangle, CreditCard } from 'lucide-react';
+import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 
 export default function SettingsPage() {
   const { user, logout, identities, hasPasswordIdentity } = useAuth();
@@ -245,7 +246,7 @@ export default function SettingsPage() {
       </Paper>
 
       {/* Delete confirmation */}
-      <Dialog open={showDelete} onClose={() => setShowDelete(false)} maxWidth="xs" fullWidth>
+      <Dialog open={showDelete} onClose={() => !deleting && setShowDelete(false)} maxWidth="xs" fullWidth>
         <DialogTitle>Delete Account</DialogTitle>
         <DialogContent className="flex flex-col gap-4 pt-2!">
           <Alert severity="error" icon={<AlertTriangle size={18} />}>
@@ -265,18 +266,22 @@ export default function SettingsPage() {
             onChange={(e) => setConfirmText(e.target.value)}
             autoFocus
           />
+          <Typography id="delete-account-hold-help" variant="caption" color="text.secondary">
+            Type DELETE, then press and hold the button until the fill completes.
+          </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setShowDelete(false)}>Cancel</Button>
-          <Button
-            variant="contained"
-            color="error"
-            onClick={handleDelete}
-            disabled={confirmText !== 'DELETE' || deleting}
-            startIcon={deleting ? <CircularProgress size={14} color="inherit" /> : undefined}
-          >
-            {deleting ? 'Deleting...' : 'Delete My Account'}
-          </Button>
+          <Button onClick={() => setShowDelete(false)} disabled={deleting}>Cancel</Button>
+          <HoldToConfirmButton
+            label="Hold to delete account"
+            holdingLabel="Keep holding…"
+            confirmingLabel="Deleting account…"
+            busy={deleting}
+            disabled={confirmText !== 'DELETE'}
+            describedBy="delete-account-hold-help"
+            idleIcon={<Trash2 size={14} />}
+            onConfirm={() => void handleDelete()}
+          />
         </DialogActions>
       </Dialog>
 

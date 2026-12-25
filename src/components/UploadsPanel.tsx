@@ -4,7 +4,6 @@ import {
   Box,
   Button,
   Chip,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -17,6 +16,7 @@ import {
 import { CheckCircle, Clock3, LoaderCircle, RotateCcw, Trash2, X, XCircle } from 'lucide-react';
 import { useUploadManager, type UploadItem, type UploadStatus, type UploadTarget } from '@/hooks/useUploadManager';
 import { formatBytes } from '@/lib/utils';
+import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 
 function formatUploadTarget(target: UploadTarget): string {
   if (target.kind === 'personal') {
@@ -254,6 +254,12 @@ export default function UploadsPanel({ compact = false }: { compact?: boolean })
                   upload.
                 </Alert>
               )}
+              {recoveryTarget.quotaRecovery.candidate && (
+                <Typography id="upload-recovery-hold-help" variant="caption" color="text.secondary">
+                  Press and hold the button until the fill completes. This permanently deletes the version before
+                  retrying the upload.
+                </Typography>
+              )}
             </Box>
           )}
         </DialogContent>
@@ -262,15 +268,15 @@ export default function UploadsPanel({ compact = false }: { compact?: boolean })
             Cancel
           </Button>
           {recoveryTarget?.quotaRecovery?.candidate && (
-            <Button
-              color="error"
-              variant="contained"
-              onClick={() => void confirmRecovery()}
-              disabled={recoveryBusy}
-              startIcon={recoveryBusy ? <CircularProgress size={14} color="inherit" /> : <Trash2 size={14} />}
-            >
-              {recoveryBusy ? 'Deleting and retrying…' : 'Delete oldest version and retry'}
-            </Button>
+            <HoldToConfirmButton
+              label="Hold to delete and retry"
+              holdingLabel="Keep holding…"
+              confirmingLabel="Deleting and retrying…"
+              busy={recoveryBusy}
+              describedBy="upload-recovery-hold-help"
+              idleIcon={<Trash2 size={14} />}
+              onConfirm={() => void confirmRecovery()}
+            />
           )}
         </DialogActions>
       </Dialog>
