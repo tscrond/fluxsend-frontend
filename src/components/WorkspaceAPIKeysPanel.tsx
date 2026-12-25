@@ -421,7 +421,7 @@ export default function WorkspaceAPIKeysPanel({ workspaceId }: Props) {
         <DialogContent>
           <Typography variant="body2" color="text.secondary">
             {deleteTarget
-              ? `This will revoke \"${deleteTarget.name}\" and remove it from the workspace.`
+              ? `This will revoke "${deleteTarget.name}" and remove it from the workspace.`
               : ''}
           </Typography>
         </DialogContent>

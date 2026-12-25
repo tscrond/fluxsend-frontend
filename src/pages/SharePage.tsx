@@ -1,11 +1,25 @@
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import {
   Box, Typography, TextField, Button, CircularProgress, Paper,
   InputAdornment, IconButton, Alert,
 } from '@mui/material';
 import { Lock, Eye, EyeOff, Download, ExternalLink, ShieldOff, Clock, FileQuestion } from 'lucide-react';
-import { getShareInfo, getSharedDownloadUrl, resolvePublicShare, ApiError, type ShareInfoResponse } from '@/api';
+import {
+  ApiError,
+  getPublicWorkspaceShareDownloadUrl,
+  getPublicWorkspaceShareInfo,
+  getShareInfo,
+  getSharedDownloadUrl,
+  getTargetedWorkspaceShareDownloadUrl,
+  getTargetedWorkspaceShareInfo,
+  resolvePublicShare,
+  resolvePublicWorkspaceShare,
+  resolveTargetedWorkspaceShare,
+  type ShareInfoResponse,
+  type WorkspaceShareInfo,
+} from '@/api';
+import { useAuth } from '@/hooks/useAuth';
 import { useThemeMode } from '@/hooks/useThemeMode';
 
 const MAX_ATTEMPTS = 5;
@@ -15,11 +29,30 @@ type PageState =
   | { kind: 'not_found' }
   | { kind: 'expired' }
   | { kind: 'blocked' }
+  | { kind: 'auth_required' }
   | { kind: 'error'; message: string }
-  | { kind: 'ready'; info: ShareInfoResponse };
+  | { kind: 'ready'; info: ShareInfoResponse | WorkspaceShareInfo; target: 'public' | 'targeted' };
 
-export default function SharePage() {
+function loadErrorState(err: unknown): PageState {
+  if (err instanceof ApiError) {
+    if (err.status === 404) return { kind: 'not_found' };
+    if (err.status === 403) {
+      const msg = err.message ?? '';
+      if (msg.includes('expired') || msg.includes('expiration')) return { kind: 'expired' };
+      return msg.includes('blocked') ? { kind: 'blocked' } : { kind: 'expired' };
+    }
+  }
+  return { kind: 'error', message: err instanceof Error ? err.message : 'Unknown error' };
+}
+
+interface Props {
+  workspaceShare?: boolean;
+}
+
+export default function SharePage({ workspaceShare = false }: Props) {
   const { token = '' } = useParams<{ token: string }>();
+  const location = useLocation();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { mode: themeMode } = useThemeMode();
   const isDark = themeMode === 'dark';
 
@@ -52,48 +85,86 @@ export default function SharePage() {
   };
 
   useEffect(() => {
+    if (workspaceShare) return;
     if (!token) {
       setState({ kind: 'not_found' });
       return;
     }
-    getShareInfo(token)
-      .then((info) => setState({ kind: 'ready', info }))
+    let active = true;
+    void getShareInfo(token)
+      .then((info) => {
+        if (active) setState({ kind: 'ready', info, target: 'public' });
+      })
       .catch((err: unknown) => {
-        if (err instanceof ApiError) {
-          if (err.status === 404) return setState({ kind: 'not_found' });
-          if (err.status === 403) {
-            const msg = err.message ?? '';
-            if (msg.includes('expired') || msg.includes('expiration')) return setState({ kind: 'expired' });
-            if (msg.includes('blocked')) return setState({ kind: 'blocked' });
-            return setState({ kind: 'expired' });
-          }
-        }
-        setState({ kind: 'error', message: err instanceof Error ? err.message : 'Unknown error' });
+        if (active) setState(loadErrorState(err));
       });
-  }, [token]);
+    return () => {
+      active = false;
+    };
+  }, [token, workspaceShare]);
+
+  useEffect(() => {
+    if (!workspaceShare || authLoading) return;
+    if (!token) {
+      setState({ kind: 'not_found' });
+      return;
+    }
+    let active = true;
+    const loadWorkspaceInfo = async () => {
+      try {
+        const info = await getPublicWorkspaceShareInfo(token);
+        if (active) setState({ kind: 'ready', info, target: 'public' });
+      } catch (err) {
+        if (!(err instanceof ApiError) || err.status !== 404) throw err;
+        if (!isAuthenticated) {
+          if (active) setState({ kind: 'auth_required' });
+          return;
+        }
+        const info = await getTargetedWorkspaceShareInfo(token);
+        if (active) setState({ kind: 'ready', info, target: 'targeted' });
+      }
+    };
+    void loadWorkspaceInfo()
+      .catch((err: unknown) => {
+        if (active) setState(loadErrorState(err));
+      });
+    return () => {
+      active = false;
+    };
+  }, [authLoading, isAuthenticated, token, workspaceShare]);
 
   const handleResolve = async (targetMode: 'inline' | 'download') => {
     if (state.kind !== 'ready') return;
     setSubmitting(true);
     setPasswordError('');
     try {
+      const resolveShare = (mode: 'inline' | 'download') => {
+        if (!workspaceShare) return resolvePublicShare(token, mode, password);
+        return state.target === 'targeted'
+          ? resolveTargetedWorkspaceShare(token, mode, password)
+          : resolvePublicWorkspaceShare(token, mode, password);
+      };
       if (targetMode === 'download') {
         if (!state.info.password_protected) {
           // Route directly through the backend download endpoint which correctly sets
           // Content-Disposition: attachment (via proxy for CloudFront, or via signed URL params for S3).
           // Using window.location.href keeps the user on the current page when the browser
           // triggers the file download.
-          window.location.href = getSharedDownloadUrl(token, 'download');
+          window.location.href = workspaceShare
+            ? state.target === 'targeted'
+              ? getTargetedWorkspaceShareDownloadUrl(token, 'download')
+              : getPublicWorkspaceShareDownloadUrl(token, 'download')
+            : getSharedDownloadUrl(token, 'download');
           setSubmitting(false);
           return;
         }
         // Password-protected: verify password then use fetch+blob to force download
-        const result = await resolvePublicShare(token, 'download', password);
+        const result = await resolveShare('download');
         await triggerFetchDownload(result.url, result.file_name);
         setSubmitting(false);
         return;
       }
-      const result = await resolvePublicShare(token, targetMode, password);
+      const result = await resolveShare(targetMode);
       window.open(result.url, '_blank', 'noopener,noreferrer');
     } catch (err: unknown) {
       if (err instanceof ApiError) {
@@ -165,6 +236,24 @@ export default function SharePage() {
     );
   }
 
+  if (state.kind === 'auth_required') {
+    return card(
+      <>
+        {logo}
+        <Box className="flex flex-col items-center gap-3 py-2 text-center">
+          <Lock size={40} color="#6366f1" />
+          <Typography variant="h6" fontWeight={700}>Sign in required</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            This workspace file was shared with a specific member. Sign in with the recipient email to open it.
+          </Typography>
+          <Button component={Link} to="/login" state={{ from: location }} variant="contained">
+            Sign in to continue
+          </Button>
+        </Box>
+      </>,
+    );
+  }
+
   if (state.kind === 'not_found') {
     return card(
       <>
@@ -223,6 +312,12 @@ export default function SharePage() {
   const { info } = state;
   const shortName = info.file_name.split('/').pop() ?? info.file_name;
   const expiresAt = new Date(info.expires_at).toLocaleString();
+  const workspaceInfo = workspaceShare ? info as WorkspaceShareInfo : null;
+  const versionCopy = workspaceInfo
+    ? workspaceInfo.target === 'pinned'
+      ? `Pinned to version ${workspaceInfo.pinned_version_number} — future uploads will not change this file.`
+      : 'Follows the current version — later uploads replace the file available here.'
+    : null;
 
   if (!info.password_protected) {
     return card(
@@ -235,6 +330,11 @@ export default function SharePage() {
         <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mb: 3 }}>
           Expires {expiresAt}
         </Typography>
+        {versionCopy && (
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
+            {versionCopy}
+          </Typography>
+        )}
         <Box className="flex flex-col gap-2">
           <Button
             fullWidth
@@ -274,6 +374,11 @@ export default function SharePage() {
       <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mb: 3 }}>
         Expires {expiresAt}
       </Typography>
+      {versionCopy && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
+          {versionCopy}
+        </Typography>
+      )}
 
       {passwordError && (
         <Alert severity="error" sx={{ mb: 2, py: 0.5 }}>{passwordError}</Alert>

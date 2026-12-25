@@ -1,0 +1,97 @@
+// @vitest-environment jsdom
+
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { WorkspaceShare } from '@/api';
+import WorkspaceSharesPanel from '@/components/WorkspaceSharesPanel';
+import { ToastProvider } from '@/hooks/ToastProvider';
+
+const apiMocks = vi.hoisted(() => ({
+  listWorkspaceShares: vi.fn(),
+  revokeWorkspaceShare: vi.fn(),
+}));
+
+vi.mock('@/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/api')>();
+  return { ...actual, ...apiMocks };
+});
+
+function share(overrides: Partial<WorkspaceShare> = {}): WorkspaceShare {
+  return {
+    id: 'share-1',
+    workspace_id: 'workspace-1',
+    file_id: 'file-1',
+    file_name: 'report.pdf',
+    path: '/reports/report.pdf',
+    created_by: 'user-1',
+    created_by_email: 'owner@example.com',
+    sharing_token: 'token',
+    sharing_link: 'https://files.example/workspace-share/token',
+    target: 'current',
+    expires_at: '2026-12-26T10:00:00Z',
+    password_protected: false,
+    received: false,
+    created_at: '2026-12-25T10:00:00Z',
+    ...overrides,
+  };
+}
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe('WorkspaceSharesPanel', () => {
+  it('lists public and targeted versions and refreshes after revocation', async () => {
+    const user = userEvent.setup();
+    apiMocks.listWorkspaceShares
+      .mockResolvedValueOnce([
+        share(),
+        share({
+          id: 'share-2',
+          file_name: 'plan.pdf',
+          path: '/reports/plan.pdf',
+          recipient_email: 'member@example.com',
+          target: 'pinned',
+          pinned_version_number: 2,
+          password_protected: true,
+        }),
+      ])
+      .mockResolvedValue([share({
+        id: 'share-2',
+        file_name: 'plan.pdf',
+        path: '/reports/plan.pdf',
+        recipient_email: 'member@example.com',
+        target: 'pinned',
+        pinned_version_number: 2,
+        password_protected: true,
+      })]);
+    apiMocks.revokeWorkspaceShare.mockResolvedValue(share({
+      id: 'share-1',
+      revoked_at: '2026-12-25T11:00:00Z',
+    }));
+
+    render(
+      <ToastProvider>
+        <WorkspaceSharesPanel workspaceId="workspace-1" />
+      </ToastProvider>,
+    );
+
+    expect(await screen.findByText('Public link')).toBeTruthy();
+    expect(screen.getByText('Member: member@example.com')).toBeTruthy();
+    expect(screen.getByText('Follows current')).toBeTruthy();
+    expect(screen.getByText('Pinned · v2')).toBeTruthy();
+    expect(screen.getByText('Password protected')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Revoke share for report.pdf' }));
+
+    expect(apiMocks.revokeWorkspaceShare).toHaveBeenCalledWith('workspace-1', 'share-1');
+    expect(await screen.findByText(/Share for “report.pdf” revoked/)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText('/reports/report.pdf')).toBeNull());
+    expect(screen.getByText('/reports/plan.pdf')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() => expect(apiMocks.listWorkspaceShares).toHaveBeenCalledTimes(2));
+  });
+});

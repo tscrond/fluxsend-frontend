@@ -2,8 +2,9 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   getFilesTree, deleteFile, deleteFilesBatch, deleteFolder, moveFile, moveFolder,
   getPrivateDownloadToken, getPrivateDownloadUrl,
-  getPersonalFileVersions, getPersonalFileVersionDownloadUrl,
-  deletePersonalFileVersion, restorePersonalFileVersion,
+  getPersonalFileVersions, getPersonalFileVersionDownloadUrl, getPersonalFileVersionOperations,
+  deletePersonalFileVersion, updatePersonalFileVersionComment, restorePersonalFileVersion,
+  getPersonalFileRetention, updatePersonalFileRetention,
   getUserBucket,
   type TreeEntry, type TreeResponse, type ObjectMetadata,
 } from '@/api';
@@ -28,6 +29,7 @@ import {
 
 // ObjectMetadata-compatible shim so ShareModal / NoteModal still work
 interface FileLike {
+  id?: number;
   name: string;
   content_type: string;
   size: number;
@@ -40,7 +42,7 @@ interface FileLike {
 }
 
 function treeEntryToFileLike(e: TreeEntry): FileLike {
-  return { name: e.name, content_type: e.file_type, size: e.size, date_created: '', date_updated: '', date_deleted: '', md5: e.md5_checksum, media_link: '', bucket: '' };
+  return { id: e.id, name: e.name, content_type: e.file_type, size: e.size, date_created: '', date_updated: '', date_deleted: '', md5: e.md5_checksum, media_link: '', bucket: '' };
 }
 
 function buildTreeFromObjects(path: string, objects: ObjectMetadata[]): TreeResponse {
@@ -774,6 +776,11 @@ export default function FilesPage() {
           open
           fileName={historyFile.name}
           loadPage={(cursor) => getPersonalFileVersions(historyFile.id!, cursor)}
+          loadOperations={(cursor) => getPersonalFileVersionOperations(historyFile.id!, cursor)}
+          loadRetention={() => getPersonalFileRetention(historyFile.id!)}
+          updateRetention={(versionRetentionSeconds) => (
+            updatePersonalFileRetention(historyFile.id!, versionRetentionSeconds)
+          )}
           downloadUrl={(versionId, mode) => getPersonalFileVersionDownloadUrl(historyFile.id!, versionId, mode)}
           restoreVersion={(version, expectedCurrentVersionId) => (
             restorePersonalFileVersion(historyFile.id!, version.id, expectedCurrentVersionId)
@@ -783,6 +790,16 @@ export default function FilesPage() {
             .then(() => {
               emitDataRefresh({ personalFiles: true, analytics: true });
             })}
+          deleteVersion={(version) => deletePersonalFileVersion(historyFile.id!, version.id)
+            .then(() => {
+              emitDataRefresh({ personalFiles: true, analytics: true });
+            })}
+          updateVersionComment={(version, comment, expectedCurrentVersionId) => (
+            updatePersonalFileVersionComment(historyFile.id!, version.id, comment, expectedCurrentVersionId)
+              .then(() => {
+                emitDataRefresh({ personalFiles: true, analytics: true });
+              })
+          )}
           onRestored={() => void fetchTree(currentPath)}
           onClose={() => setHistoryFile(null)}
         />

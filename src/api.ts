@@ -54,14 +54,13 @@ function parseApiResponseBody<T>(text: string): T {
   }
 }
 
-async function request<T>(path: string, options: RequestInit & { rawResponse?: boolean } = {}): Promise<T> {
-  const { rawResponse, ...fetchOptions } = options;
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const url = `${API_BASE}${path}`;
   const res = await fetch(url, {
-    ...fetchOptions,
+    ...options,
     credentials: 'include',
     headers: {
-      ...fetchOptions.headers,
+      ...options.headers,
     },
   });
 
@@ -692,6 +691,7 @@ export interface ShareRequest {
   duration: string;
   send_email: boolean;
   password?: string;
+  version_id?: string;
 }
 
 export interface SharingInfo {
@@ -699,6 +699,8 @@ export interface SharingInfo {
   shared_for: string;
   sharing_token: string;
   expires_at: string;
+  pinned_version_id?: string;
+  pinned_version_number?: number;
 }
 
 export interface ShareResponse {
@@ -749,13 +751,25 @@ export interface QuickShareResponse {
   sharing_token: string;
   expires_at: string;
   sharing_link: string;
+  pinned_version_id?: string;
+  pinned_version_number?: number;
 }
 
-export function quickShare(object: string, duration: string, password?: string): Promise<QuickShareResponse> {
+export function quickShare(
+  object: string,
+  duration: string,
+  password?: string,
+  versionId?: string,
+): Promise<QuickShareResponse> {
   return request<QuickShareResponse>('/files/quick_share', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ object, duration, password: password ?? '' }),
+    body: JSON.stringify({
+      object,
+      duration,
+      password: password ?? '',
+      version_id: versionId || undefined,
+    }),
   });
 }
 
@@ -862,12 +876,66 @@ export interface FileVersion {
   created_by_email?: string;
   created_at: string;
   is_current: boolean;
+  can_delete?: boolean;
   source_version_id?: string;
   comment?: string;
 }
 
 export interface FileVersionPage {
   versions: FileVersion[] | null;
+  next_cursor?: string;
+}
+
+export const MIN_VERSION_RETENTION_SECONDS = 3600;
+export const MAX_VERSION_RETENTION_SECONDS = 31536000;
+
+export interface FileVersionRetention {
+  version_retention_seconds: number;
+  version_retention_seconds_source: 'plan' | 'workspace' | 'file' | string;
+  version_retention_seconds_override: number | null;
+  plan_version_retention_seconds: number;
+  next_evaluation: string;
+  updated_by: string | null;
+  updated_at: string | null;
+}
+
+export interface PersonalFileVersionRetention extends FileVersionRetention {
+  file_id: number;
+}
+
+export interface WorkspaceFileVersionRetention extends FileVersionRetention {
+  workspace_id: string;
+  workspace_version_retention_seconds: number;
+  file_id: string;
+}
+
+export type VersionOperationAction =
+  | 'upload_complete'
+  | 'restore'
+  | 'delete'
+  | 'comment_update'
+  | 'retention';
+
+export interface VersionOperation {
+  id: string;
+  actor_kind: 'session' | 'api_key' | 'worker' | string;
+  actor_id: string;
+  actor_display?: string;
+  action: VersionOperationAction | string;
+  source_version_id?: string;
+  result_version_id?: string;
+  source_version_number?: number;
+  result_version_number?: number;
+  created_at: string;
+  outcome: 'succeeded' | 'failed' | 'denied' | 'conflict' | 'invalid' | string;
+  reason?: string;
+  source?: string;
+  correlation_id: string;
+  detail: Record<string, unknown>;
+}
+
+export interface VersionOperationPage {
+  operations: VersionOperation[] | null;
   next_cursor?: string;
 }
 
@@ -913,6 +981,26 @@ export function getPersonalFileVersions(
   return request<FileVersionPage>(`/files/${encodeURIComponent(String(fileId))}/versions?${query}`);
 }
 
+export function getPersonalFileRetention(fileId: number): Promise<PersonalFileVersionRetention> {
+  return request<PersonalFileVersionRetention>(
+    `/files/${encodeURIComponent(String(fileId))}/retention`,
+  );
+}
+
+export function updatePersonalFileRetention(
+  fileId: number,
+  versionRetentionSeconds: number | null,
+): Promise<PersonalFileVersionRetention> {
+  return request<PersonalFileVersionRetention>(
+    `/files/${encodeURIComponent(String(fileId))}/retention`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version_retention_seconds: versionRetentionSeconds }),
+    },
+  );
+}
+
 export function getPersonalFileVersionDownloadUrl(
   fileId: number,
   versionId: string,
@@ -921,10 +1009,41 @@ export function getPersonalFileVersionDownloadUrl(
   return `${API_BASE}/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}/download?mode=${mode}`;
 }
 
+export function getPersonalFileVersionOperations(
+  fileId: number,
+  cursor?: string,
+  limit = 25,
+): Promise<VersionOperationPage> {
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (cursor) query.set('cursor', cursor);
+  return request<VersionOperationPage>(
+    `/files/${encodeURIComponent(String(fileId))}/version-operations?${query}`,
+  );
+}
+
 export function deletePersonalFileVersion(fileId: number, versionId: string): Promise<{ version_id: string }> {
   return request<{ version_id: string }>(
     `/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}`,
     { method: 'DELETE' },
+  );
+}
+
+export function updatePersonalFileVersionComment(
+  fileId: number,
+  versionId: string,
+  comment: string,
+  expectedCurrentVersionId?: string,
+): Promise<FileVersion> {
+  return request<FileVersion>(
+    `/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        comment,
+        ...(expectedCurrentVersionId ? { expected_current_version_id: expectedCurrentVersionId } : {}),
+      }),
+    },
   );
 }
 
@@ -995,6 +1114,8 @@ export interface WorkspaceMember {
   email: string;
   role: 'owner' | 'admin' | 'editor' | 'viewer';
   joined_at: string;
+  can_share: boolean;
+  share_permission_override: boolean | null;
 }
 
 export interface WorkspaceInvite {
@@ -1057,6 +1178,29 @@ export function changeMemberRole(workspaceId: string, userId: string, role: 'own
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ workspace_id: workspaceId, user_id: userId, role }),
+  });
+}
+
+export interface MemberSharePermission {
+  workspace_id: string;
+  user_id: string;
+  can_share: boolean;
+  share_permission_override: boolean | null;
+}
+
+export function changeMemberSharePermission(
+  workspaceId: string,
+  userId: string,
+  override: boolean | null,
+): Promise<MemberSharePermission> {
+  return request<MemberSharePermission>('/workspaces/members/share-permission', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      workspace_id: workspaceId,
+      user_id: userId,
+      share_permission_override: override,
+    }),
   });
 }
 
@@ -1228,6 +1372,120 @@ export interface WorkspaceFolderResult {
   created_at: string;
 }
 
+export interface WorkspaceShare {
+  id: string;
+  workspace_id: string;
+  file_id: string;
+  file_name: string;
+  path: string;
+  created_by: string;
+  created_by_email: string;
+  recipient_email?: string;
+  sharing_token: string;
+  sharing_link: string;
+  target: 'current' | 'pinned';
+  pinned_version_id?: string;
+  pinned_version_number?: number;
+  expires_at: string;
+  password_protected: boolean;
+  received: boolean;
+  revoked_at?: string;
+  created_at: string;
+}
+
+export interface WorkspaceShareCreateRequest {
+  email?: string;
+  duration: string;
+  password?: string;
+  version_id?: string;
+}
+
+export function createWorkspaceShare(
+  workspaceId: string,
+  fileId: string,
+  data: WorkspaceShareCreateRequest,
+): Promise<WorkspaceShare> {
+  return request<WorkspaceShare>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/shares`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    },
+  );
+}
+
+export function listWorkspaceShares(workspaceId: string): Promise<WorkspaceShare[]> {
+  return request<WorkspaceShare[]>(`/workspaces/${encodeURIComponent(workspaceId)}/shares`);
+}
+
+export function revokeWorkspaceShare(workspaceId: string, shareId: string): Promise<WorkspaceShare> {
+  return request<WorkspaceShare>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/shares/${encodeURIComponent(shareId)}/revoke`,
+    { method: 'POST' },
+  );
+}
+
+export interface WorkspaceShareInfo {
+  file_name: string;
+  expires_at: string;
+  password_protected: boolean;
+  target: 'current' | 'pinned';
+  pinned_version_number?: number;
+}
+
+export function getPublicWorkspaceShareInfo(token: string): Promise<WorkspaceShareInfo> {
+  return request<WorkspaceShareInfo>(`/workspace-shares/info/${encodeURIComponent(token)}`);
+}
+
+export function getTargetedWorkspaceShareInfo(token: string): Promise<WorkspaceShareInfo> {
+  return request<WorkspaceShareInfo>(`/workspace-shares/targeted/info/${encodeURIComponent(token)}`);
+}
+
+export function getPublicWorkspaceShareDownloadUrl(
+  token: string,
+  mode: 'inline' | 'download' = 'download',
+): string {
+  return `${API_BASE}/workspace-d/${encodeURIComponent(token)}?mode=${mode}`;
+}
+
+export function getTargetedWorkspaceShareDownloadUrl(
+  token: string,
+  mode: 'inline' | 'download' = 'download',
+): string {
+  return `${API_BASE}/workspace-d/private/${encodeURIComponent(token)}?mode=${mode}`;
+}
+
+export function resolvePublicWorkspaceShare(
+  token: string,
+  mode: 'inline' | 'download',
+  password: string,
+): Promise<ResolveShareResponse> {
+  return request<ResolveShareResponse>(
+    `/workspace-shares/resolve/${encodeURIComponent(token)}?mode=${mode}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    },
+  );
+}
+
+export function resolveTargetedWorkspaceShare(
+  token: string,
+  mode: 'inline' | 'download',
+  password: string,
+): Promise<ResolveShareResponse> {
+  return request<ResolveShareResponse>(
+    `/workspace-shares/targeted/resolve/${encodeURIComponent(token)}?mode=${mode}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    },
+  );
+}
+
 export function getWorkspaceFilesTree(workspaceId: string, path?: string): Promise<WorkspaceFilesTree> {
   const qs = path && path !== '/' ? `?path=${encodeURIComponent(path)}` : '';
   return request<WorkspaceFilesTree>(`/workspaces/${encodeURIComponent(workspaceId)}/files/tree${qs}`);
@@ -1246,6 +1504,30 @@ export function getWorkspaceFileVersions(
   );
 }
 
+export function getWorkspaceFileRetention(
+  workspaceId: string,
+  fileId: string,
+): Promise<WorkspaceFileVersionRetention> {
+  return request<WorkspaceFileVersionRetention>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/retention`,
+  );
+}
+
+export function updateWorkspaceFileRetention(
+  workspaceId: string,
+  fileId: string,
+  versionRetentionSeconds: number | null,
+): Promise<WorkspaceFileVersionRetention> {
+  return request<WorkspaceFileVersionRetention>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/retention`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version_retention_seconds: versionRetentionSeconds }),
+    },
+  );
+}
+
 export function getWorkspaceFileVersionDownloadUrl(
   workspaceId: string,
   fileId: string,
@@ -1253,6 +1535,19 @@ export function getWorkspaceFileVersionDownloadUrl(
   mode: 'inline' | 'download' = 'download',
 ): string {
   return `${API_BASE}/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}/download?mode=${mode}`;
+}
+
+export function getWorkspaceFileVersionOperations(
+  workspaceId: string,
+  fileId: string,
+  cursor?: string,
+  limit = 25,
+): Promise<VersionOperationPage> {
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (cursor) query.set('cursor', cursor);
+  return request<VersionOperationPage>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/version-operations?${query}`,
+  );
 }
 
 export function deleteWorkspaceFileVersion(
@@ -1263,6 +1558,26 @@ export function deleteWorkspaceFileVersion(
   return request<{ version_id: string }>(
     `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}`,
     { method: 'DELETE' },
+  );
+}
+
+export function updateWorkspaceFileVersionComment(
+  workspaceId: string,
+  fileId: string,
+  versionId: string,
+  comment: string,
+  expectedCurrentVersionId?: string,
+): Promise<FileVersion> {
+  return request<FileVersion>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        comment,
+        ...(expectedCurrentVersionId ? { expected_current_version_id: expectedCurrentVersionId } : {}),
+      }),
+    },
   );
 }
 

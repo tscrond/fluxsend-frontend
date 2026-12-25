@@ -9,13 +9,16 @@ import {
   getWorkspaceFileDownloadUrl,
   getWorkspaceFileVersions,
   getWorkspaceFileVersionDownloadUrl,
-  deleteWorkspaceFileVersion, restoreWorkspaceFileVersion,
+  getWorkspaceFileVersionOperations,
+  deleteWorkspaceFileVersion, updateWorkspaceFileVersionComment, restoreWorkspaceFileVersion,
+  getWorkspaceFileRetention, updateWorkspaceFileRetention,
   type WorkspaceFileEntry,
   type WorkspaceFolderEntry,
   type WorkspaceFilesTree,
 } from '@/api';
 import WorkspaceFilePreviewDrawer from '@/components/WorkspaceFilePreviewDrawer';
 import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
+import WorkspaceShareModal from '@/components/WorkspaceShareModal';
 import { useUploadManager } from '@/hooks/useUploadManager';
 import { emitDataRefresh, onDataRefresh } from '@/lib/dataRefresh';
 import { useToast } from '@/hooks/useToast';
@@ -31,6 +34,7 @@ import {
   Download, Trash2, Search, FileQuestion, MoreVertical,
   Folder, FolderOpen, MoveRight, AlertTriangle, X, Eye,
   Upload, FolderPlus, RefreshCw, History,
+  Share2,
 } from 'lucide-react';
 import type { } from 'react'; // keep React in scope
 
@@ -38,6 +42,7 @@ interface Props {
   workspaceId: string;
   workspaceName: string;
   role: string;
+  canShare: boolean;
 }
 
 type PendingDeleteAction =
@@ -48,7 +53,11 @@ function canWrite(role: string) {
   return role === 'owner' || role === 'admin' || role === 'editor';
 }
 
-export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role }: Props) {
+function canManageFileRetention(role: string) {
+  return role === 'owner' || role === 'admin';
+}
+
+export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role, canShare }: Props) {
   const [currentPath, setCurrentPath] = useState<string>('/');
   const [treeData, setTreeData] = useState<WorkspaceFilesTree | null>(null);
   const [loading, setLoading] = useState(true);
@@ -83,10 +92,12 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
   const [previewFile, setPreviewFile] = useState<WorkspaceFileEntry | null>(null);
   const [previewDrawerOpen, setPreviewDrawerOpen] = useState(false);
   const [historyFile, setHistoryFile] = useState<WorkspaceFileEntry | null>(null);
+  const [shareFile, setShareFile] = useState<WorkspaceFileEntry | null>(null);
 
   const { toast } = useToast();
   const { enqueueUploads, openDrawer } = useUploadManager();
   const writeAllowed = canWrite(role);
+  const retentionAllowed = canManageFileRetention(role);
 
   const fetchTree = useCallback(async (path: string) => {
     setLoading(true);
@@ -496,6 +507,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
                       <IconButton
                         size="small"
                         onClick={(e) => { setMenuAnchor(e.currentTarget); setMenuFile(file); setMenuFolder(null); }}
+                        aria-label={`Actions for ${file.name}`}
                       >
                         <MoreVertical size={16} />
                       </IconButton>
@@ -528,6 +540,18 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
           <ListItemIcon><History size={16} /></ListItemIcon>
           <ListItemText>Version history</ListItemText>
         </MenuItem>
+        {canShare && (
+          <MenuItem
+            onClick={() => {
+              setMenuAnchor(null);
+              if (menuFile) setShareFile(menuFile);
+              setMenuFile(null);
+            }}
+          >
+            <ListItemIcon><Share2 size={16} /></ListItemIcon>
+            <ListItemText>Share</ListItemText>
+          </MenuItem>
+        )}
         {writeAllowed && (
           <MenuItem onClick={() => { if (menuFile) openMoveDialog({ path: currentPath, isFolder: false, fileId: menuFile.id }); }}>
             <ListItemIcon><MoveRight size={16} /></ListItemIcon>
@@ -691,6 +715,15 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
           open
           fileName={historyFile.name}
           loadPage={(cursor) => getWorkspaceFileVersions(workspaceId, historyFile.id, cursor)}
+          loadOperations={(cursor) => getWorkspaceFileVersionOperations(workspaceId, historyFile.id, cursor)}
+          loadRetention={retentionAllowed
+            ? () => getWorkspaceFileRetention(workspaceId, historyFile.id)
+            : undefined}
+          updateRetention={retentionAllowed
+            ? (versionRetentionSeconds) => (
+                updateWorkspaceFileRetention(workspaceId, historyFile.id, versionRetentionSeconds)
+              )
+            : undefined}
           downloadUrl={(versionId, mode) => getWorkspaceFileVersionDownloadUrl(workspaceId, historyFile.id, versionId, mode)}
           restoreVersion={writeAllowed
             ? (version, expectedCurrentVersionId) => (
@@ -712,8 +745,47 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
                 });
               })
             : undefined}
+          deleteVersion={writeAllowed
+            ? (version) => deleteWorkspaceFileVersion(
+                workspaceId,
+                historyFile.id,
+                version.id,
+              ).then(() => {
+                emitDataRefresh({
+                  analytics: true,
+                  workspaceId,
+                  workspaceFiles: true,
+                  workspaceQuota: true,
+                });
+              })
+            : undefined}
+          updateVersionComment={writeAllowed
+            ? (version, comment, expectedCurrentVersionId) => (
+                updateWorkspaceFileVersionComment(
+                  workspaceId,
+                  historyFile.id,
+                  version.id,
+                  comment,
+                  expectedCurrentVersionId,
+                ).then(() => {
+                  emitDataRefresh({
+                    analytics: true,
+                    workspaceId,
+                    workspaceFiles: true,
+                    workspaceQuota: true,
+                  });
+                })
+              )
+            : undefined}
           onRestored={() => void fetchTree(currentPath)}
           onClose={() => setHistoryFile(null)}
+        />
+      )}
+      {shareFile && canShare && (
+        <WorkspaceShareModal
+          workspaceId={workspaceId}
+          file={shareFile}
+          onClose={() => setShareFile(null)}
         />
       )}
 
