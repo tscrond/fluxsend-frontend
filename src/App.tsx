@@ -158,6 +158,10 @@ const router = createBrowserRouter([
     element: <SharePage />,
   },
   {
+    path: '/workspace-share/:token',
+    element: <SharePage workspaceShare />,
+  },
+  {
     element: <ProtectedRoute />,
     children: [
       {

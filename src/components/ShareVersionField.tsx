@@ -6,7 +6,7 @@ import {
 } from '@/lib/shareVersions';
 
 interface Props {
-  fileId?: number;
+  fileId?: number | string;
   selectedVersionId: string;
   versions: FileVersion[];
   loading: boolean;

@@ -19,6 +19,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { formatDateFull, formatBytes } from '@/lib/utils';
 import WorkspaceAPIKeysPanel from '@/components/WorkspaceAPIKeysPanel';
+import WorkspaceMemberSharePermission from '@/components/WorkspaceMemberSharePermission';
+import WorkspaceSharesPanel from '@/components/WorkspaceSharesPanel';
 import {
   Box,
   Paper,
@@ -62,7 +64,7 @@ const ROLE_COLORS: Record<string, 'default' | 'primary' | 'secondary' | 'warning
   viewer: 'default',
 };
 
-type TabValue = 'members' | 'files' | 'api-keys' | 'administration';
+type TabValue = 'members' | 'files' | 'shares' | 'api-keys' | 'administration';
 
 export default function WorkspaceDetailPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
@@ -100,6 +102,8 @@ export default function WorkspaceDetailPage() {
   const [renaming, setRenaming] = useState(false);
 
   const canManageWorkspace = workspace?.role === 'owner' || workspace?.role === 'admin';
+  const currentMember = members.find((member) => member.user_id === user?.user_id);
+  const canShare = workspace?.role === 'owner' || currentMember?.can_share === true;
 
   const loadQuota = useCallback(async () => {
     if (!workspaceId || !canManageWorkspace) return;
@@ -205,7 +209,17 @@ export default function WorkspaceDetailPage() {
     try {
       await changeMemberRole(workspaceId, member.user_id, newRole);
       setMembers((prev) =>
-        prev.map((m) => (m.user_id === member.user_id ? { ...m, role: newRole } : m)),
+        prev.map((m) => {
+          if (m.user_id !== member.user_id) return m;
+          const override = newRole === 'owner' ? null : m.share_permission_override;
+          return {
+            ...m,
+            role: newRole,
+            share_permission_override: override,
+            can_share: newRole === 'owner'
+              || (override ?? (newRole === 'admin' || newRole === 'editor')),
+          };
+        }),
       );
       toast('success', `${member.email}'s role changed to ${newRole}`);
     } catch (err: unknown) {
@@ -285,6 +299,7 @@ export default function WorkspaceDetailPage() {
       >
         <Tab value="members" label="Members" />
         <Tab value="files" label="Files" />
+        {canShare && <Tab value="shares" label="Shares" />}
         {canManageWorkspace && <Tab value="api-keys" label="API Keys" />}
         {canManageWorkspace && (
           <Tab value="administration" label="Administration" />
@@ -343,7 +358,16 @@ export default function WorkspaceDetailPage() {
 
       {/* Files tab */}
       {tab === 'files' && workspaceId && workspace?.role && (
-        <WorkspaceFilesBrowser workspaceId={workspaceId} workspaceName={workspace.name} role={workspace.role} />
+        <WorkspaceFilesBrowser
+          workspaceId={workspaceId}
+          workspaceName={workspace.name}
+          role={workspace.role}
+          canShare={canShare}
+        />
+      )}
+
+      {tab === 'shares' && workspaceId && canShare && (
+        <WorkspaceSharesPanel workspaceId={workspaceId} />
       )}
 
       {tab === 'api-keys' && workspaceId && canManageWorkspace && (
@@ -503,11 +527,12 @@ export default function WorkspaceDetailPage() {
             ) : (
               <Paper variant="outlined">
                 <TableContainer>
-                <Table size="small" sx={{ minWidth: 480 }}>
+                <Table size="small" sx={{ minWidth: 780 }}>
                   <TableHead>
                     <TableRow>
                       <TableCell>Email</TableCell>
                       <TableCell>Role</TableCell>
+                      <TableCell>File sharing</TableCell>
                       <TableCell>Joined</TableCell>
                       <TableCell />
                     </TableRow>
@@ -551,6 +576,19 @@ export default function WorkspaceDetailPage() {
                           ) : (
                             <Chip label={m.role} size="small" color={ROLE_COLORS[m.role] ?? 'default'} />
                           )}
+                        </TableCell>
+                        <TableCell>
+                          <WorkspaceMemberSharePermission
+                            workspaceId={workspaceId!}
+                            member={m}
+                            onUpdated={(updated) => {
+                              setMembers((current) =>
+                                current.map((member) => (
+                                  member.user_id === updated.user_id ? updated : member
+                                )),
+                              );
+                            }}
+                          />
                         </TableCell>
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>
                           <Typography variant="caption" color="text.secondary">

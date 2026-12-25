@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams, Navigate, useNavigate } from 'react-router';
+import { useLocation, useSearchParams, Navigate, useNavigate } from 'react-router';
 import {
   Alert,
   Box,
@@ -39,7 +39,14 @@ export default function LoginPage() {
   const { isAuthenticated, isLoading, authProviders, login, refresh } = useAuth();
   const { toast } = useToast();
   const [search] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
+  const from = (location.state as {
+    from?: { pathname?: string; search?: string; hash?: string };
+  } | null)?.from;
+  const returnTo = from?.pathname?.startsWith('/')
+    ? `${from.pathname}${from.search ?? ''}${from.hash ?? ''}`
+    : '/files';
 
   const [tab, setTab] = useState<'signin' | 'register'>('signin');
   const [email, setEmail] = useState('');
@@ -63,7 +70,7 @@ export default function LoginPage() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/files" replace />;
+    return <Navigate to={returnTo} replace />;
   }
 
   async function onPasswordSignIn(event: React.FormEvent) {
@@ -80,7 +87,7 @@ export default function LoginPage() {
     try {
       await passwordLogin(normalizeEmail(email), password);
       await refresh();
-      navigate('/files', { replace: true });
+      navigate(returnTo, { replace: true });
     } catch (error) {
       setLoginFailed(true);
       if (error instanceof ApiError) {
