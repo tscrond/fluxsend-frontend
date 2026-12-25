@@ -29,6 +29,7 @@ import AnimatedIconSwap from '@/components/AnimatedIconSwap';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import FadeInContent from '@/components/FadeInContent';
 import AnimatedButtonContent from '@/components/AnimatedButtonContent';
+import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 import {
   createPrivateAPIKey,
   deletePrivateAPIKey,
@@ -453,12 +454,20 @@ export default function PrivateAPIKeysPanel() {
               ? `This will revoke "${deleteTarget.name}" and remove it from your private-storage automation.`
               : ''}
           </Typography>
+          <Typography id="revoke-private-key-help" variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
+            Press and hold the revoke button until the fill completes.
+          </Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancel</Button>
-          <Button color="error" variant="contained" onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Revoking…' : 'Revoke'}
-          </Button>
+          <HoldToConfirmButton
+            label="Hold to revoke"
+            holdingLabel="Keep holding…"
+            confirmingLabel="Revoking…"
+            busy={deleting}
+            describedBy="revoke-private-key-help"
+            onConfirm={() => void handleDelete()}
+          />
         </DialogActions>
       </Dialog>
     </Box>

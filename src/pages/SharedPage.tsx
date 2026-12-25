@@ -2,9 +2,10 @@ import { useState, useEffect } from 'react';
 import { getSharedByUser, revokeShare, type SharedFile } from '@/api';
 import { useToast } from '@/hooks/useToast';
 import { formatBytes, formatDateFull, isExpired, getFileIcon } from '@/lib/utils';
-import { Paper, Typography, Chip, Button, CircularProgress, Box } from '@mui/material';
-import { Share2, ExternalLink, Clock, Trash2 } from 'lucide-react';
+import { Paper, Typography, Chip, Button, Box } from '@mui/material';
+import { Share2, ExternalLink, Clock } from 'lucide-react';
 import PageLoadingState from '@/components/PageLoadingState';
+import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 
 export default function SharedPage() {
   const [files, setFiles] = useState<SharedFile[]>([]);
@@ -97,16 +98,15 @@ export default function SharedPage() {
                       Open Link
                     </Button>
                   )}
-                  <Button
+                  <HoldToConfirmButton
                     size="small"
-                    variant="outlined"
-                    color="error"
-                    disabled={isRevoking}
-                    startIcon={isRevoking ? <CircularProgress size={12} color="inherit" /> : <Trash2 size={14} />}
-                    onClick={() => handleRevoke(file.sharing_token)}
-                  >
-                    Revoke
-                  </Button>
+                    label="Hold to revoke"
+                    holdingLabel="Keep holding…"
+                    confirmingLabel="Revoking…"
+                    busy={isRevoking}
+                    ariaLabel={`Revoke share for ${file.file_name}`}
+                    onConfirm={() => void handleRevoke(file.sharing_token)}
+                  />
                 </div>
               </Paper>
             );

@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Box,
-  Button,
   Chip,
-  CircularProgress,
   Paper,
   Table,
   TableBody,
@@ -13,10 +11,11 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { Share2, Trash2 } from 'lucide-react';
+import { Share2 } from 'lucide-react';
 import { listWorkspaceShares, revokeWorkspaceShare, type WorkspaceShare } from '@/api';
 import RefreshButton from '@/components/RefreshButton';
 import SectionSkeleton from '@/components/SectionSkeleton';
+import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 import { useToast } from '@/hooks/useToast';
 import { formatDateFull } from '@/lib/utils';
 
@@ -133,19 +132,15 @@ export default function WorkspaceSharesPanel({ workspaceId }: Props) {
                     {formatDateFull(share.expires_at)}
                   </TableCell>
                   <TableCell align="right">
-                    <Button
+                    <HoldToConfirmButton
                       size="small"
-                      color="error"
-                      variant="outlined"
-                      disabled={revoking === share.id}
-                      onClick={() => void handleRevoke(share)}
-                      startIcon={revoking === share.id
-                        ? <CircularProgress size={12} color="inherit" />
-                        : <Trash2 size={14} />}
-                      aria-label={`Revoke share for ${share.file_name}`}
-                    >
-                      {revoking === share.id ? 'Revoking…' : 'Revoke'}
-                    </Button>
+                      label="Hold to revoke"
+                      holdingLabel="Keep holding…"
+                      confirmingLabel="Revoking…"
+                      busy={revoking === share.id}
+                      ariaLabel={`Revoke share for ${share.file_name}`}
+                      onConfirm={() => void handleRevoke(share)}
+                    />
                   </TableCell>
                 </TableRow>
               ))}

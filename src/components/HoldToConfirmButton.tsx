@@ -15,6 +15,8 @@ interface HoldToConfirmButtonProps {
   disabled?: boolean;
   busy?: boolean;
   describedBy?: string;
+  size?: 'small' | 'medium';
+  ariaLabel?: string;
 }
 
 const HOLD_DURATION_MS = 1200;
@@ -27,6 +29,8 @@ export default function HoldToConfirmButton({
   disabled = false,
   busy = false,
   describedBy,
+  size = 'medium',
+  ariaLabel,
 }: HoldToConfirmButtonProps) {
   const [holding, setHolding] = useState(false);
   const [completed, setCompleted] = useState(false);
@@ -100,8 +104,10 @@ export default function HoldToConfirmButton({
       type="button"
       variant="contained"
       color="error"
+      size={size}
       className={`hold-confirm-button${holding ? ' is-holding' : ''}`}
       disabled={disabled || busy}
+      aria-label={ariaLabel ?? label}
       aria-describedby={describedBy}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerEnd}
