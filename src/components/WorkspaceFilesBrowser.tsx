@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 import type { } from 'react'; // keep React in scope
 import AnimatedButtonContent from '@/components/AnimatedButtonContent';
+import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 
 interface Props {
   workspaceId: string;
@@ -82,6 +83,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
   // Delete
   const [deleting, setDeleting] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<PendingDeleteAction | null>(null);
+  const [batchDeleting, setBatchDeleting] = useState(false);
 
   // Move
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
@@ -187,6 +189,34 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
       toast('error', 'Delete failed');
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const confirmBatchDelete = async () => {
+    if (batchDeleting || selectedFiles.size === 0) return;
+    setBatchDeleting(true);
+    try {
+      const ids = Array.from(selectedFiles);
+      let succeeded = 0;
+      let failed = 0;
+      for (const id of ids) {
+        try {
+          await deleteWorkspaceFile(workspaceId, id);
+          succeeded += 1;
+        } catch {
+          failed += 1;
+        }
+      }
+      if (succeeded > 0) {
+        toast('success', `${succeeded} file${succeeded !== 1 ? 's' : ''} deleted`);
+      }
+      if (failed > 0) {
+        toast('error', `${failed} file${failed !== 1 ? 's' : ''} could not be deleted`);
+      }
+      setSelectedFiles(new Set());
+      fetchTree(currentPath);
+    } finally {
+      setBatchDeleting(false);
     }
   };
 
@@ -756,18 +786,21 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
               {deleteDialogData?.highlight}
             </Typography>
           </Paper>
+          <Typography id="delete-workspace-files-hold-help" variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
+            Press and hold the delete button until the fill completes.
+          </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.25 }}>
           <Button onClick={() => setPendingDelete(null)} disabled={deleteDialogBusy}>Cancel</Button>
-          <Button
-            color="error"
-            variant="contained"
-            onClick={confirmDelete}
-            disabled={deleteDialogBusy}
-            startIcon={deleteDialogBusy ? <CircularProgress size={14} color="inherit" /> : <Trash2 size={14} />}
-          >
-            {deleteDialogBusy ? 'Deleting…' : 'Delete Permanently'}
-          </Button>
+          <HoldToConfirmButton
+            label="Hold to delete"
+            holdingLabel="Keep holding…"
+            confirmingLabel="Deleting…"
+            busy={deleteDialogBusy}
+            describedBy="delete-workspace-files-hold-help"
+            idleIcon={<Trash2 size={14} />}
+            onConfirm={() => void confirmDelete()}
+          />
         </DialogActions>
       </Dialog>
 
@@ -872,34 +905,16 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
           <Typography variant="body2" fontWeight={600} sx={{ whiteSpace: 'nowrap' }}>
             {selectedFiles.size} selected
           </Typography>
-          <Button
-            variant="contained"
-            color="error"
+          <HoldToConfirmButton
             size="small"
-            startIcon={<Trash2 size={14} />}
-            onClick={() => {
-              // Delete selected files one by one
-              const ids = Array.from(selectedFiles);
-              (async () => {
-                let ok = 0;
-                let fail = 0;
-                for (const id of ids) {
-                  try {
-                    await deleteWorkspaceFile(workspaceId, id);
-                    ok++;
-                  } catch {
-                    fail++;
-                  }
-                }
-                if (ok > 0) toast('success', `${ok} file${ok !== 1 ? 's' : ''} deleted`);
-                if (fail > 0) toast('error', `${fail} file${fail !== 1 ? 's' : ''} could not be deleted`);
-                setSelectedFiles(new Set());
-                fetchTree(currentPath);
-              })();
-            }}
-          >
-            Delete Selected
-          </Button>
+            idleIcon={<Trash2 size={14} />}
+            label="Hold to delete"
+            holdingLabel="Keep holding…"
+            confirmingLabel="Deleting…"
+            busy={batchDeleting}
+            ariaLabel={`Hold to delete ${selectedFiles.size} selected file${selectedFiles.size === 1 ? '' : 's'}`}
+            onConfirm={() => void confirmBatchDelete()}
+          />
           <IconButton
             size="small"
             color="error"

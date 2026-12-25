@@ -28,6 +28,7 @@ import {
 } from '@/api';
 import { formatBytes } from '@/lib/utils';
 import SectionSkeleton from '@/components/SectionSkeleton';
+import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 
 const MAX_COMMENT_LENGTH = 280;
 
@@ -503,6 +504,9 @@ export default function FileVersionHistoryDialog({
               <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
                 {formatBytes(deleteTarget.size)} · {formatVersionDate(deleteTarget.created_at)}
               </Typography>
+              <Typography id="delete-version-hold-help" variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
+                Press and hold the delete button until the fill completes.
+              </Typography>
               {deleteError && (
                 <Alert severity="error" className="mt-3">
                   {deleteError}
@@ -511,15 +515,15 @@ export default function FileVersionHistoryDialog({
             </DialogContent>
             <DialogActions>
               <Button autoFocus onClick={closeDelete} disabled={deleting}>Cancel</Button>
-              <Button
-                color="error"
-                variant="contained"
-                onClick={() => void confirmDelete()}
-                disabled={deleting}
-                startIcon={deleting ? <CircularProgress size={14} color="inherit" /> : <Trash2 size={14} />}
-              >
-                {deleting ? 'Deleting…' : 'Delete version permanently'}
-              </Button>
+              <HoldToConfirmButton
+                label="Hold to delete version"
+                holdingLabel="Keep holding…"
+                confirmingLabel="Deleting…"
+                busy={deleting}
+                describedBy="delete-version-description delete-version-hold-help"
+                idleIcon={<Trash2 size={14} />}
+                onConfirm={() => void confirmDelete()}
+              />
             </DialogActions>
           </>
         )}
@@ -625,21 +629,35 @@ export default function FileVersionHistoryDialog({
               )}
             </Alert>
           )}
+          {restoreQuota?.candidate && (
+            <Typography id="restore-quota-hold-help" variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
+              Press and hold the button until the fill completes to remove the oldest version and restore.
+            </Typography>
+          )}
         </DialogContent>
         <DialogActions>
           <Button autoFocus onClick={() => setRestoreTarget(null)} disabled={restoring}>Cancel</Button>
-          <Button
-            variant="contained"
-            onClick={() => void confirmRestore()}
-            disabled={restoring || !restoreVersion || (Boolean(restoreQuota) && !restoreQuota?.candidate)}
-            startIcon={(restoring || quotaBusy) ? <CircularProgress size={14} color="inherit" /> : <RotateCcw size={14} />}
-          >
-            {restoring || quotaBusy
-              ? 'Deleting and restoring…'
-              : restoreQuota?.candidate
-                ? 'Delete oldest version and restore'
-                : 'Restore as new version'}
-          </Button>
+          {restoreQuota?.candidate ? (
+            <HoldToConfirmButton
+              label="Hold to delete and restore"
+              holdingLabel="Keep holding…"
+              confirmingLabel="Deleting and restoring…"
+              busy={restoring || quotaBusy}
+              disabled={!restoreVersion}
+              describedBy="restore-quota-hold-help"
+              idleIcon={<Trash2 size={14} />}
+              onConfirm={() => void confirmRestore()}
+            />
+          ) : (
+            <Button
+              variant="contained"
+              onClick={() => void confirmRestore()}
+              disabled={restoring || !restoreVersion || Boolean(restoreQuota)}
+              startIcon={(restoring || quotaBusy) ? <CircularProgress size={14} color="inherit" /> : <RotateCcw size={14} />}
+            >
+              {restoring || quotaBusy ? 'Restoring…' : 'Restore as new version'}
+            </Button>
+          )}
         </DialogActions>
       </Dialog>
     </>

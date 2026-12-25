@@ -51,11 +51,15 @@ export default function HoldToConfirmButton({
 
   const stopHolding = () => {
     clearTimer();
-    if (!completedRef.current) setHolding(false);
+    setHolding(false);
+    if (completedRef.current) {
+      completedRef.current = false;
+      setCompleted(false);
+    }
   };
 
   const startHolding = () => {
-    if (disabled || busy || holding || completed) return;
+    if (disabled || busy || holding) return;
     completedRef.current = false;
     setHolding(true);
     timerRef.current = window.setTimeout(() => {

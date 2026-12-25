@@ -16,6 +16,7 @@ import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
 import PageLoadingState from '@/components/PageLoadingState';
 import RefreshButton from '@/components/RefreshButton';
 import AnimatedButtonContent from '@/components/AnimatedButtonContent';
+import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 import {
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
   Paper, Typography, TextField, InputAdornment, IconButton, Menu, MenuItem,
@@ -737,20 +738,23 @@ export default function FilesPage() {
               {deleteDialogData?.highlight}
             </Typography>
           </Paper>
+          <Typography id="delete-files-hold-help" variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
+            Press and hold the delete button until the fill completes.
+          </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.25 }}>
           <Button onClick={closeDeleteDialog} disabled={deleteDialogBusy}>
             Keep Files
           </Button>
-          <Button
-            color="error"
-            variant="contained"
-            onClick={confirmDelete}
-            disabled={deleteDialogBusy}
-            startIcon={deleteDialogBusy ? <CircularProgress size={14} color="inherit" /> : <Trash2 size={14} />}
-          >
-            {deleteDialogBusy ? 'Removing...' : 'Delete Permanently'}
-          </Button>
+          <HoldToConfirmButton
+            label="Hold to delete"
+            holdingLabel="Keep holding…"
+            confirmingLabel="Deleting…"
+            busy={deleteDialogBusy}
+            describedBy="delete-files-hold-help"
+            idleIcon={<Trash2 size={14} />}
+            onConfirm={() => void confirmDelete()}
+          />
         </DialogActions>
       </Dialog>
 

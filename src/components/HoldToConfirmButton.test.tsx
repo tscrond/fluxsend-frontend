@@ -59,6 +59,28 @@ describe('HoldToConfirmButton', () => {
     expect(screen.getByRole('button', { name: 'Hold to delete' })).toBeTruthy();
   });
 
+  it('returns to idle after release so a failed action can be retried', () => {
+    vi.useFakeTimers();
+    const onConfirm = vi.fn();
+    render(
+      <HoldToConfirmButton
+        label="Hold to delete"
+        holdingLabel="Keep holding"
+        confirmingLabel="Deleting"
+        onConfirm={onConfirm}
+      />,
+    );
+
+    const button = screen.getByRole('button', { name: 'Hold to delete' });
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      fireEvent.pointerDown(button, { button: 0, pointerId: 1 });
+      act(() => vi.advanceTimersByTime(1200));
+      fireEvent.pointerUp(button, { button: 0, pointerId: 1 });
+      expect(onConfirm).toHaveBeenCalledTimes(attempt);
+      expect(screen.getByText('Hold to delete')).toBeTruthy();
+    }
+  });
+
   it('supports holding Space from the keyboard', () => {
     vi.useFakeTimers();
     const onConfirm = vi.fn();

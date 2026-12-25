@@ -56,6 +56,14 @@ async function waitForDialogToClose(titleId: string) {
   });
 }
 
+async function holdToConfirm(button: HTMLElement) {
+  fireEvent.pointerDown(button, { button: 0, pointerId: 1, pointerType: 'mouse' });
+  await act(async () => {
+    await new Promise((resolve) => window.setTimeout(resolve, 1250));
+  });
+  fireEvent.pointerUp(button, { button: 0, pointerId: 1, pointerType: 'mouse' });
+}
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -155,10 +163,9 @@ describe('FileVersionHistoryDialog deletion', () => {
       .toBe('/download/current-id');
     await user.click(screen.getByRole('button', { name: 'Delete version 1' }));
     const confirm = await screen.findByRole('dialog', { name: 'Delete version v1?' });
-    const deleteButton = within(confirm).getByRole('button', { name: 'Delete version permanently' });
+    const deleteButton = within(confirm).getByRole('button', { name: 'Hold to delete version' });
 
-    fireEvent.click(deleteButton);
-    fireEvent.click(deleteButton);
+    await holdToConfirm(deleteButton);
 
     expect(deleteVersion).toHaveBeenCalledTimes(1);
     expect(deleteVersion).toHaveBeenCalledWith(older);
@@ -192,7 +199,7 @@ describe('FileVersionHistoryDialog deletion', () => {
 
     await findHistory();
     await user.click(screen.getByRole('button', { name: 'Delete version 2' }));
-    await user.click(screen.getByRole('button', { name: 'Delete version permanently' }));
+    await holdToConfirm(screen.getByRole('button', { name: 'Hold to delete version' }));
 
     expect(await screen.findByText(/Version history has been refreshed/)).toBeTruthy();
     expect(deleteVersion).toHaveBeenCalledTimes(1);
@@ -220,7 +227,7 @@ describe('FileVersionHistoryDialog deletion', () => {
     const history = await findHistory();
     await user.click(screen.getByRole('button', { name: 'Delete version 1' }));
     const confirm = await screen.findByRole('dialog', { name: 'Delete version v1?' });
-    await user.click(within(confirm).getByRole('button', { name: 'Delete version permanently' }));
+    await holdToConfirm(within(confirm).getByRole('button', { name: 'Hold to delete version' }));
 
     const error = await within(confirm).findByText('Storage delete failed');
     expect(error.textContent).toBe('Storage delete failed');
@@ -228,10 +235,10 @@ describe('FileVersionHistoryDialog deletion', () => {
     expect(loadPage).toHaveBeenCalledTimes(1);
     expect(within(history).getByText('v1')).toBeTruthy();
     expect(within(history).getByLabelText('Delete version 1')).toBeTruthy();
-    const retryButton = within(confirm).getByRole('button', { name: 'Delete version permanently' });
+    const retryButton = within(confirm).getByRole('button', { name: 'Hold to delete version' });
     expect((retryButton as HTMLButtonElement).disabled).toBe(false);
 
-    await user.click(retryButton);
+    await holdToConfirm(retryButton);
 
     expect(await screen.findByText(/Version v1 was permanently deleted/)).toBeTruthy();
     expect(deleteVersion).toHaveBeenCalledTimes(2);
