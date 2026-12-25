@@ -17,6 +17,7 @@ import PageLoadingState from '@/components/PageLoadingState';
 import RefreshButton from '@/components/RefreshButton';
 import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
+import CurrentVersionChip from '@/components/CurrentVersionChip';
 import {
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
   Paper, Typography, TextField, InputAdornment, IconButton, Menu, MenuItem,
@@ -547,6 +548,7 @@ export default function FilesPage() {
                     <div className="flex items-center gap-2 min-w-0 flex-wrap">
                       {getFileIcon(file.file_type)}
                       <span className="font-medium text-sm" style={{ wordBreak: 'break-word' }}>{file.name.split('/').pop()}</span>
+                      <CurrentVersionChip versionNumber={file.current_version_number} />
                       <Chip
                         label={file.file_type?.split('/')[1]?.toUpperCase() ?? file.file_type ?? 'FILE'}
                         size="small"

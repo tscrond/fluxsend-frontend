@@ -857,6 +857,7 @@ export interface TreeEntry {
   file_type: string;
   size: number;
   md5_checksum: string;
+  current_version_number?: number;
 }
 
 export interface TreeResponse {
@@ -1348,6 +1349,7 @@ export interface WorkspaceFileEntry {
   uploaded_by: string;
   uploaded_by_email: string;
   created_at: string;
+  current_version_number?: number;
 }
 
 export interface WorkspaceFolderEntry {

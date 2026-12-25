@@ -65,12 +65,14 @@ describe('file delete hold confirmation', () => {
         file_type: 'application/pdf',
         size: 2048,
         md5_checksum: 'checksum',
+        current_version_number: 3,
       }],
     });
     mocks.deleteFile.mockResolvedValue(undefined);
 
     render(<FilesPage />);
 
+    expect(await screen.findByLabelText('Current version 3')).toBeTruthy();
     await user.click(await screen.findByRole('button', { name: 'More actions for report.pdf' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     const confirm = await screen.findByRole('button', { name: 'Hold to delete' });
@@ -94,6 +96,7 @@ describe('file delete hold confirmation', () => {
         uploaded_by: 'user-1',
         uploaded_by_email: 'editor@example.com',
         created_at: '2026-12-25T10:00:00Z',
+        current_version_number: 4,
       }],
     });
     mocks.deleteWorkspaceFile.mockResolvedValue(undefined);
@@ -107,6 +110,7 @@ describe('file delete hold confirmation', () => {
       />,
     );
 
+    expect(await screen.findByLabelText('Current version 4')).toBeTruthy();
     await user.click(await screen.findByRole('checkbox', { name: 'Select report.pdf' }));
     const confirm = await screen.findByRole('button', {
       name: 'Hold to delete 1 selected file',

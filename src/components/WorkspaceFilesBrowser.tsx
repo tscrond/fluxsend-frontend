@@ -40,6 +40,7 @@ import {
 import type { } from 'react'; // keep React in scope
 import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
+import CurrentVersionChip from '@/components/CurrentVersionChip';
 
 interface Props {
   workspaceId: string;
@@ -555,6 +556,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
                     <div className="flex items-center gap-2 min-w-0 flex-wrap">
                       {getFileIcon(file.file_type)}
                       <span className="font-medium text-sm" style={{ wordBreak: 'break-word' }}>{file.name}</span>
+                      <CurrentVersionChip versionNumber={file.current_version_number} />
                       <Chip
                         label={file.file_type?.split('/')[1]?.toUpperCase() ?? file.file_type ?? 'FILE'}
                         size="small"
