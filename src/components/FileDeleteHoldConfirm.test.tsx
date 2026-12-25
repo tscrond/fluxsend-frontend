@@ -65,6 +65,7 @@ describe('file delete hold confirmation', () => {
         file_type: 'application/pdf',
         size: 2048,
         md5_checksum: 'checksum',
+        created_at: '2026-12-25T12:00:00Z',
         current_version_number: 3,
       }],
     });
@@ -73,6 +74,9 @@ describe('file delete hold confirmation', () => {
     render(<FilesPage />);
 
     expect(await screen.findByLabelText('Current version 3')).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Uploaded' })).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: 'Modified' })).toBeNull();
+    expect(screen.getByText(new Date('2026-12-25T12:00:00Z').toLocaleDateString())).toBeTruthy();
     await user.click(await screen.findByRole('button', { name: 'More actions for report.pdf' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     const confirm = await screen.findByRole('button', { name: 'Hold to delete' });

@@ -460,7 +460,7 @@ export default function FilesPage() {
                 </TableCell>
                 <TableCell>Name</TableCell>
                 <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>Size</TableCell>
-                <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>Modified</TableCell>
+                <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>Uploaded</TableCell>
                 <TableCell align="right">Actions</TableCell>
               </TableRow>
             </TableHead>
@@ -562,7 +562,9 @@ export default function FilesPage() {
                   <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, color: 'text.secondary', fontSize: '0.8125rem' }}>
                     {formatBytes(file.size)}
                   </TableCell>
-                  <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, color: 'text.secondary', fontSize: '0.8125rem' }}>—</TableCell>
+                  <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, color: 'text.secondary', fontSize: '0.8125rem' }}>
+                    {file.created_at ? new Date(file.created_at).toLocaleDateString() : '—'}
+                  </TableCell>
                   <TableCell align="right" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center justify-end gap-0.5">
                       <IconButton size="small" aria-label={`Preview ${file.name.split('/').pop()}`} onClick={() => setPreviewFile(file)} title="Preview" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>

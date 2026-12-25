@@ -857,6 +857,7 @@ export interface TreeEntry {
   file_type: string;
   size: number;
   md5_checksum: string;
+  created_at?: string;
   current_version_number?: number;
 }
 
