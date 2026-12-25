@@ -2,8 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   getFilesTree, deleteFile, deleteFilesBatch, deleteFolder, moveFile, moveFolder,
   getPrivateDownloadToken, getPrivateDownloadUrl,
-  getPersonalFileVersions, getPersonalFileVersionDownloadUrl,
-  deletePersonalFileVersion, restorePersonalFileVersion,
+  getPersonalFileVersions, getPersonalFileVersionDownloadUrl, getPersonalFileVersionOperations,
+  deletePersonalFileVersion, updatePersonalFileVersionComment, restorePersonalFileVersion,
   getUserBucket,
   type TreeEntry, type TreeResponse, type ObjectMetadata,
 } from '@/api';
@@ -774,6 +774,7 @@ export default function FilesPage() {
           open
           fileName={historyFile.name}
           loadPage={(cursor) => getPersonalFileVersions(historyFile.id!, cursor)}
+          loadOperations={(cursor) => getPersonalFileVersionOperations(historyFile.id!, cursor)}
           downloadUrl={(versionId, mode) => getPersonalFileVersionDownloadUrl(historyFile.id!, versionId, mode)}
           restoreVersion={(version, expectedCurrentVersionId) => (
             restorePersonalFileVersion(historyFile.id!, version.id, expectedCurrentVersionId)
@@ -783,6 +784,16 @@ export default function FilesPage() {
             .then(() => {
               emitDataRefresh({ personalFiles: true, analytics: true });
             })}
+          deleteVersion={(version) => deletePersonalFileVersion(historyFile.id!, version.id)
+            .then(() => {
+              emitDataRefresh({ personalFiles: true, analytics: true });
+            })}
+          updateVersionComment={(version, comment, expectedCurrentVersionId) => (
+            updatePersonalFileVersionComment(historyFile.id!, version.id, comment, expectedCurrentVersionId)
+              .then(() => {
+                emitDataRefresh({ personalFiles: true, analytics: true });
+              })
+          )}
           onRestored={() => void fetchTree(currentPath)}
           onClose={() => setHistoryFile(null)}
         />
