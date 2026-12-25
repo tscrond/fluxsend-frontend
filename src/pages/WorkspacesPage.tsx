@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import {
   listWorkspaces,
@@ -18,6 +18,7 @@ import {
   Typography,
   Button,
   Chip,
+  CircularProgress,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -30,6 +31,7 @@ import {
 import { LayoutGrid, Plus, Trash2, ArrowRight, Check, X, Pencil } from 'lucide-react';
 import PageLoadingState from '@/components/PageLoadingState';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
+import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 
 const ROLE_COLORS: Record<string, 'default' | 'primary' | 'secondary' | 'warning' | 'error'> = {
   owner: 'primary',
@@ -46,6 +48,8 @@ export default function WorkspacesPage() {
   const [renameTarget, setRenameTarget] = useState<Workspace | null>(null);
   const [renameName, setRenameName] = useState('');
   const [renaming, setRenaming] = useState(false);
+  const [renameCompleted, setRenameCompleted] = useState(false);
+  const renameTimerRef = useRef<number | null>(null);
   const [invites, setInvites] = useState<UserInvite[]>([]);
   const [actingOnInvite, setActingOnInvite] = useState<string | null>(null);
   const { toast } = useToast();
@@ -65,6 +69,10 @@ export default function WorkspacesPage() {
     }
     load();
   }, [toast]);
+
+  useEffect(() => () => {
+    if (renameTimerRef.current !== null) window.clearTimeout(renameTimerRef.current);
+  }, []);
 
   const handleAccept = async (invite: UserInvite) => {
     setActingOnInvite(invite.id);
@@ -112,8 +120,9 @@ export default function WorkspacesPage() {
   };
 
   const handleRename = async () => {
-    if (!renameTarget || !renameName.trim()) return;
+    if (!renameTarget || !renameName.trim() || renaming || renameCompleted) return;
     setRenaming(true);
+    setRenameCompleted(false);
     try {
       await renameWorkspace(renameTarget.workspace_id, renameName.trim());
       setWorkspaces((prev) =>
@@ -122,7 +131,11 @@ export default function WorkspacesPage() {
         ),
       );
       toast('success', `Workspace renamed to "${renameName.trim()}"`);
-      setRenameTarget(null);
+      setRenameCompleted(true);
+      renameTimerRef.current = window.setTimeout(() => {
+        setRenameTarget(null);
+        setRenameCompleted(false);
+      }, 650);
     } catch {
       toast('error', 'Failed to rename workspace');
     } finally {
@@ -253,7 +266,7 @@ export default function WorkspacesPage() {
                       <IconButton
                         size="small"
                         aria-label={`Rename workspace ${ws.name}`}
-                        onClick={() => { setRenameTarget(ws); setRenameName(ws.name); }}
+                        onClick={() => { setRenameTarget(ws); setRenameName(ws.name); setRenameCompleted(false); }}
                         disabled={ws.role !== 'owner' && ws.role !== 'admin'}
                       >
                         <Pencil size={16} />
@@ -292,7 +305,7 @@ export default function WorkspacesPage() {
       {/* Rename dialog */}
       <Dialog
         open={!!renameTarget}
-        onClose={() => !renaming && setRenameTarget(null)}
+        onClose={() => !renaming && !renameCompleted && setRenameTarget(null)}
         maxWidth="xs"
         fullWidth
       >
@@ -304,7 +317,7 @@ export default function WorkspacesPage() {
             label="Workspace name"
             value={renameName}
             onChange={(e) => setRenameName(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !renaming && renameName.trim() && renameName.length <= 64) handleRename(); }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !renaming && !renameCompleted && renameName.trim() && renameName.length <= 64) handleRename(); }}
             size="small"
             sx={{ mt: 1 }}
             inputProps={{ maxLength: 64 }}
@@ -317,15 +330,25 @@ export default function WorkspacesPage() {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setRenameTarget(null)} disabled={renaming}>
+          <Button onClick={() => setRenameTarget(null)} disabled={renaming || renameCompleted}>
             Cancel
           </Button>
           <Button
             onClick={handleRename}
             variant="contained"
-            disabled={renaming || !renameName.trim() || renameName.length > 64}
+            className={renameCompleted ? 'confirmation-pulse' : undefined}
+            disabled={renaming || renameCompleted || !renameName.trim() || renameName.length > 64}
           >
-            {renaming ? 'Saving…' : 'Rename'}
+            <AnimatedButtonContent
+              state={renaming ? 'loading' : renameCompleted ? 'completed' : 'idle'}
+              minWidth={104}
+              icon={renaming
+                ? <CircularProgress size={14} color="inherit" />
+                : renameCompleted
+                  ? <Check size={14} />
+                  : <Pencil size={14} />}
+              label={renaming ? 'Saving…' : renameCompleted ? 'Saved' : 'Rename'}
+            />
           </Button>
         </DialogActions>
       </Dialog>

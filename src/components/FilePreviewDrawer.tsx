@@ -86,6 +86,7 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
   const [note, setNote] = useState('');
   const [noteLoading, setNoteLoading] = useState(false);
   const [noteSaving, setNoteSaving] = useState(false);
+  const [noteSaved, setNoteSaved] = useState(false);
 
   const [quickShareDuration, setQuickShareDuration] = useState('24h');
   const [quickSharePassword, setQuickSharePassword] = useState('');
@@ -101,6 +102,7 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
   const { toast } = useToast();
   const reduceMotion = useReducedMotion();
   const quickShareResultTimerRef = useRef<number | null>(null);
+  const noteSaveTimerRef = useRef<number | null>(null);
   const versionFileId = open ? file?.id : undefined;
   const versionData = usePersonalFileVersions(versionFileId);
   const versionTarget = resolveShareVersionTarget({
@@ -124,6 +126,7 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
       setNote('');
       setNoteLoading(false);
       setNoteSaving(false);
+      setNoteSaved(false);
       setQuickShareUrl(null);
       setQuickShareCompleted(false);
       setShowQuickShareUrl(false);
@@ -173,15 +176,21 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
       if (quickShareResultTimerRef.current !== null) {
         window.clearTimeout(quickShareResultTimerRef.current);
       }
+      if (noteSaveTimerRef.current !== null) {
+        window.clearTimeout(noteSaveTimerRef.current);
+      }
     };
   }, [open, file]);
 
   const handleSaveNote = async () => {
-    if (!file) return;
+    if (!file || noteSaving || noteSaved) return;
 
     setNoteSaving(true);
+    setNoteSaved(false);
     try {
       await saveNote(file.md5_checksum, file.name, note.slice(0, MAX_NOTE_LENGTH));
+      setNoteSaved(true);
+      noteSaveTimerRef.current = window.setTimeout(() => setNoteSaved(false), 1600);
       toast('success', 'Note saved');
     } catch {
       toast('error', 'Failed to save note');
@@ -519,11 +528,20 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
               <Button
                 variant="contained"
                 size="small"
-                startIcon={noteSaving ? <CircularProgress size={14} color="inherit" /> : <Save size={14} />}
+                className={noteSaved ? 'confirmation-pulse' : undefined}
                 onClick={handleSaveNote}
-                disabled={noteLoading || noteSaving || !file}
+                disabled={noteLoading || noteSaving || noteSaved || !file}
               >
-                {noteSaving ? 'Saving...' : 'Save Note'}
+                <AnimatedButtonContent
+                  state={noteSaving ? 'loading' : noteSaved ? 'saved' : 'idle'}
+                  minWidth={112}
+                  icon={noteSaving
+                    ? <CircularProgress size={14} color="inherit" />
+                    : noteSaved
+                      ? <Check size={14} />
+                      : <Save size={14} />}
+                  label={noteSaving ? 'Saving…' : noteSaved ? 'Saved' : 'Save note'}
+                />
               </Button>
             </Box>
 

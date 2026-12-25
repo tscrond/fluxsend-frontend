@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   getFilesTree, deleteFile, deleteFilesBatch, deleteFolder, moveFile, moveFolder,
   getPrivateDownloadToken, getPrivateDownloadUrl,
@@ -16,6 +16,7 @@ import FilePreviewDrawer from '@/components/FilePreviewDrawer';
 import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
 import PageLoadingState from '@/components/PageLoadingState';
 import RefreshButton from '@/components/RefreshButton';
+import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 import {
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
   Paper, Typography, TextField, InputAdornment, IconButton, Menu, MenuItem,
@@ -26,7 +27,7 @@ import {
 import {
   Download, Trash2, Share2, Search, FileQuestion, MoreVertical,
   Folder, FolderOpen, MoveRight, AlertTriangle, X,
-  Eye, History, ChevronRight,
+  Eye, History, ChevronRight, Check,
 } from 'lucide-react';
 
 // ObjectMetadata-compatible shim so ShareModal / NoteModal still work
@@ -112,6 +113,9 @@ export default function FilesPage() {
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
   const [moveSource, setMoveSource] = useState<{ path: string; isFolder: boolean } | null>(null);
   const [moveDestination, setMoveDestination] = useState('');
+  const [moveInProgress, setMoveInProgress] = useState(false);
+  const [moveCompleted, setMoveCompleted] = useState(false);
+  const moveTimerRef = useRef<number | null>(null);
   const { toast } = useToast();
 
   const toggleFileSelection = (name: string) => {
@@ -175,6 +179,10 @@ export default function FilesPage() {
       fetchTree(currentPath);
     });
   }, [fetchTree, currentPath]);
+
+  useEffect(() => () => {
+    if (moveTimerRef.current !== null) window.clearTimeout(moveTimerRef.current);
+  }, []);
 
   const breadcrumbs = currentPath ? currentPath.split('/') : [];
 
@@ -271,6 +279,7 @@ export default function FilesPage() {
   const openMoveDialog = (path: string, isFolder: boolean) => {
     setMoveSource({ path, isFolder });
     setMoveDestination(path);
+    setMoveCompleted(false);
     setMoveDialogOpen(true);
     setMenuAnchor(null);
     setMenuFile(null);
@@ -278,10 +287,13 @@ export default function FilesPage() {
   };
 
   const handleMove = async () => {
+    if (moveInProgress || moveCompleted) return;
     if (!moveSource || !moveDestination || moveDestination === moveSource.path) {
       setMoveDialogOpen(false);
       return;
     }
+    setMoveInProgress(true);
+    setMoveCompleted(false);
     try {
       if (moveSource.isFolder) {
         await moveFolder(moveSource.path, moveDestination);
@@ -290,10 +302,16 @@ export default function FilesPage() {
         await moveFile(moveSource.path, moveDestination);
         toast('success', `File moved to "${moveDestination}"`);
       }
-      setMoveDialogOpen(false);
+      setMoveCompleted(true);
       fetchTree(currentPath);
+      moveTimerRef.current = window.setTimeout(() => {
+        setMoveDialogOpen(false);
+        setMoveCompleted(false);
+      }, 650);
     } catch {
       toast('error', 'Move failed');
+    } finally {
+      setMoveInProgress(false);
     }
   };
 
@@ -624,7 +642,12 @@ export default function FilesPage() {
       </Menu>
 
       {/* Move / Rename dialog */}
-      <Dialog open={moveDialogOpen} onClose={() => setMoveDialogOpen(false)} maxWidth="sm" fullWidth>
+      <Dialog
+        open={moveDialogOpen}
+        onClose={() => !moveInProgress && !moveCompleted && setMoveDialogOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
         <DialogTitle>Move / Rename {moveSource?.isFolder ? 'Folder' : 'File'}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -637,12 +660,27 @@ export default function FilesPage() {
             fullWidth
             autoFocus
             size="small"
+            disabled={moveInProgress || moveCompleted}
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setMoveDialogOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={handleMove} disabled={!moveDestination || moveDestination === moveSource?.path}>
-            Move
+          <Button onClick={() => setMoveDialogOpen(false)} disabled={moveInProgress || moveCompleted}>Cancel</Button>
+          <Button
+            variant="contained"
+            className={moveCompleted ? 'confirmation-pulse' : undefined}
+            onClick={handleMove}
+            disabled={moveInProgress || moveCompleted || !moveDestination || moveDestination === moveSource?.path}
+          >
+            <AnimatedButtonContent
+              state={moveInProgress ? 'loading' : moveCompleted ? 'completed' : 'idle'}
+              minWidth={104}
+              icon={moveInProgress
+                ? <CircularProgress size={14} color="inherit" />
+                : moveCompleted
+                  ? <Check size={14} />
+                  : <MoveRight size={14} />}
+              label={moveInProgress ? 'Moving…' : moveCompleted ? 'Completed' : 'Move'}
+            />
           </Button>
         </DialogActions>
       </Dialog>

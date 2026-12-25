@@ -37,9 +37,10 @@ import {
   Download, Trash2, Search, FileQuestion, MoreVertical,
   Folder, FolderOpen, MoveRight, AlertTriangle, X, Eye,
   Upload, FolderPlus, History,
-  Share2, ChevronRight,
+  Share2, ChevronRight, Check,
 } from 'lucide-react';
 import type { } from 'react'; // keep React in scope
+import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 
 interface Props {
   workspaceId: string;
@@ -82,6 +83,9 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
   const [moveSource, setMoveSource] = useState<{ path: string; isFolder: boolean; fileId?: string } | null>(null);
   const [moveDestination, setMoveDestination] = useState('');
+  const [moveInProgress, setMoveInProgress] = useState(false);
+  const [moveCompleted, setMoveCompleted] = useState(false);
+  const moveTimerRef = useRef<number | null>(null);
 
   // Upload
   const uploadRef = useRef<HTMLInputElement>(null);
@@ -125,6 +129,10 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
       fetchTree(currentPath);
     });
   }, [workspaceId, fetchTree, currentPath]);
+
+  useEffect(() => () => {
+    if (moveTimerRef.current !== null) window.clearTimeout(moveTimerRef.current);
+  }, []);
 
   const navigateTo = (path: string) => {
     setCurrentPath(path);
@@ -184,6 +192,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
   const openMoveDialog = (source: { path: string; isFolder: boolean; fileId?: string }) => {
     setMoveSource(source);
     setMoveDestination(source.path);
+    setMoveCompleted(false);
     setMoveDialogOpen(true);
     setMenuAnchor(null);
     setMenuFile(null);
@@ -191,10 +200,13 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
   };
 
   const handleMove = async () => {
+    if (moveInProgress || moveCompleted) return;
     if (!moveSource || !moveDestination || moveDestination === moveSource.path) {
       setMoveDialogOpen(false);
       return;
     }
+    setMoveInProgress(true);
+    setMoveCompleted(false);
     try {
       if (moveSource.isFolder) {
         await moveWorkspaceFolder(workspaceId, moveSource.path, moveDestination);
@@ -203,10 +215,16 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
         await moveWorkspaceFile(workspaceId, moveSource.fileId, moveDestination);
         toast('success', `File moved to "${moveDestination}"`);
       }
-      setMoveDialogOpen(false);
+      setMoveCompleted(true);
       fetchTree(currentPath);
+      moveTimerRef.current = window.setTimeout(() => {
+        setMoveDialogOpen(false);
+        setMoveCompleted(false);
+      }, 650);
     } catch {
       toast('error', 'Move failed');
+    } finally {
+      setMoveInProgress(false);
     }
   };
 
@@ -624,7 +642,12 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
       )}
 
       {/* Move dialog */}
-      <Dialog open={moveDialogOpen} onClose={() => setMoveDialogOpen(false)} maxWidth="sm" fullWidth>
+      <Dialog
+        open={moveDialogOpen}
+        onClose={() => !moveInProgress && !moveCompleted && setMoveDialogOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
         <DialogTitle>Move {moveSource?.isFolder ? 'Folder' : 'File'}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -637,16 +660,27 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
             fullWidth
             autoFocus
             size="small"
+            disabled={moveInProgress || moveCompleted}
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setMoveDialogOpen(false)}>Cancel</Button>
+          <Button onClick={() => setMoveDialogOpen(false)} disabled={moveInProgress || moveCompleted}>Cancel</Button>
           <Button
             variant="contained"
+            className={moveCompleted ? 'confirmation-pulse' : undefined}
             onClick={handleMove}
-            disabled={!moveDestination || moveDestination === moveSource?.path}
+            disabled={moveInProgress || moveCompleted || !moveDestination || moveDestination === moveSource?.path}
           >
-            Move
+            <AnimatedButtonContent
+              state={moveInProgress ? 'loading' : moveCompleted ? 'completed' : 'idle'}
+              minWidth={104}
+              icon={moveInProgress
+                ? <CircularProgress size={14} color="inherit" />
+                : moveCompleted
+                  ? <Check size={14} />
+                  : <MoveRight size={14} />}
+              label={moveInProgress ? 'Moving…' : moveCompleted ? 'Completed' : 'Move'}
+            />
           </Button>
         </DialogActions>
       </Dialog>
