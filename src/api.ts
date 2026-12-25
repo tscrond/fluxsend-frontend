@@ -692,6 +692,7 @@ export interface ShareRequest {
   duration: string;
   send_email: boolean;
   password?: string;
+  version_id?: string;
 }
 
 export interface SharingInfo {
@@ -699,6 +700,8 @@ export interface SharingInfo {
   shared_for: string;
   sharing_token: string;
   expires_at: string;
+  pinned_version_id?: string;
+  pinned_version_number?: number;
 }
 
 export interface ShareResponse {
@@ -749,13 +752,25 @@ export interface QuickShareResponse {
   sharing_token: string;
   expires_at: string;
   sharing_link: string;
+  pinned_version_id?: string;
+  pinned_version_number?: number;
 }
 
-export function quickShare(object: string, duration: string, password?: string): Promise<QuickShareResponse> {
+export function quickShare(
+  object: string,
+  duration: string,
+  password?: string,
+  versionId?: string,
+): Promise<QuickShareResponse> {
   return request<QuickShareResponse>('/files/quick_share', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ object, duration, password: password ?? '' }),
+    body: JSON.stringify({
+      object,
+      duration,
+      password: password ?? '',
+      version_id: versionId || undefined,
+    }),
   });
 }
 
