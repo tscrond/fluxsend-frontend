@@ -4,6 +4,7 @@ import {
   useState,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
 } from 'react';
 import { Button, Box } from '@mui/material';
 
@@ -17,6 +18,8 @@ interface HoldToConfirmButtonProps {
   describedBy?: string;
   size?: 'small' | 'medium';
   ariaLabel?: string;
+  idleVariant?: 'outlined' | 'contained';
+  idleIcon?: ReactNode;
 }
 
 const HOLD_DURATION_MS = 1200;
@@ -31,6 +34,8 @@ export default function HoldToConfirmButton({
   describedBy,
   size = 'medium',
   ariaLabel,
+  idleVariant = 'contained',
+  idleIcon,
 }: HoldToConfirmButtonProps) {
   const [holding, setHolding] = useState(false);
   const [completed, setCompleted] = useState(false);
@@ -98,11 +103,12 @@ export default function HoldToConfirmButton({
   };
 
   const text = busy || completed ? confirmingLabel : holding ? holdingLabel : label;
+  const active = holding || busy || completed;
 
   return (
     <Button
       type="button"
-      variant="contained"
+      variant={active ? 'contained' : idleVariant}
       color="error"
       size={size}
       className={`hold-confirm-button${holding ? ' is-holding' : ''}`}
@@ -119,6 +125,7 @@ export default function HoldToConfirmButton({
     >
       <Box component="span" className="hold-confirm-fill" aria-hidden="true" />
       <Box component="span" className="hold-confirm-label">
+        {!active && idleIcon}
         {text}
       </Box>
     </Button>

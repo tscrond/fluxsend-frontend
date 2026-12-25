@@ -3,7 +3,7 @@ import { getSharedByUser, revokeShare, type SharedFile } from '@/api';
 import { useToast } from '@/hooks/useToast';
 import { formatBytes, formatDateFull, isExpired, getFileIcon } from '@/lib/utils';
 import { Paper, Typography, Chip, Button, Box } from '@mui/material';
-import { Share2, ExternalLink, Clock } from 'lucide-react';
+import { Share2, ExternalLink, Clock, Trash2 } from 'lucide-react';
 import PageLoadingState from '@/components/PageLoadingState';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 
@@ -100,8 +100,10 @@ export default function SharedPage() {
                   )}
                   <HoldToConfirmButton
                     size="small"
-                    label="Hold to revoke"
-                    holdingLabel="Keep holding…"
+                    idleVariant="outlined"
+                    idleIcon={<Trash2 size={14} />}
+                    label="Revoke"
+                    holdingLabel="Hold to revoke"
                     confirmingLabel="Revoking…"
                     busy={isRevoking}
                     ariaLabel={`Revoke share for ${file.file_name}`}

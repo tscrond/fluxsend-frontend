@@ -11,7 +11,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { Share2 } from 'lucide-react';
+import { Share2, Trash2 } from 'lucide-react';
 import { listWorkspaceShares, revokeWorkspaceShare, type WorkspaceShare } from '@/api';
 import RefreshButton from '@/components/RefreshButton';
 import SectionSkeleton from '@/components/SectionSkeleton';
@@ -132,11 +132,13 @@ export default function WorkspaceSharesPanel({ workspaceId }: Props) {
                     {formatDateFull(share.expires_at)}
                   </TableCell>
                   <TableCell align="right">
-                    <HoldToConfirmButton
-                      size="small"
-                      label="Hold to revoke"
-                      holdingLabel="Keep holding…"
-                      confirmingLabel="Revoking…"
+                      <HoldToConfirmButton
+                        size="small"
+                        idleVariant="outlined"
+                        idleIcon={<Trash2 size={14} />}
+                        label="Revoke"
+                        holdingLabel="Hold to revoke"
+                        confirmingLabel="Revoking…"
                       busy={revoking === share.id}
                       ariaLabel={`Revoke share for ${share.file_name}`}
                       onConfirm={() => void handleRevoke(share)}
