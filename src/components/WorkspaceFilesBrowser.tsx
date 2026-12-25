@@ -11,6 +11,7 @@ import {
   getWorkspaceFileVersionDownloadUrl,
   getWorkspaceFileVersionOperations,
   deleteWorkspaceFileVersion, updateWorkspaceFileVersionComment, restoreWorkspaceFileVersion,
+  getWorkspaceFileRetention, updateWorkspaceFileRetention,
   type WorkspaceFileEntry,
   type WorkspaceFolderEntry,
   type WorkspaceFilesTree,
@@ -47,6 +48,10 @@ type PendingDeleteAction =
 
 function canWrite(role: string) {
   return role === 'owner' || role === 'admin' || role === 'editor';
+}
+
+function canManageFileRetention(role: string) {
+  return role === 'owner' || role === 'admin';
 }
 
 export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role }: Props) {
@@ -88,6 +93,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
   const { toast } = useToast();
   const { enqueueUploads, openDrawer } = useUploadManager();
   const writeAllowed = canWrite(role);
+  const retentionAllowed = canManageFileRetention(role);
 
   const fetchTree = useCallback(async (path: string) => {
     setLoading(true);
@@ -693,6 +699,14 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
           fileName={historyFile.name}
           loadPage={(cursor) => getWorkspaceFileVersions(workspaceId, historyFile.id, cursor)}
           loadOperations={(cursor) => getWorkspaceFileVersionOperations(workspaceId, historyFile.id, cursor)}
+          loadRetention={retentionAllowed
+            ? () => getWorkspaceFileRetention(workspaceId, historyFile.id)
+            : undefined}
+          updateRetention={retentionAllowed
+            ? (versionRetentionSeconds) => (
+                updateWorkspaceFileRetention(workspaceId, historyFile.id, versionRetentionSeconds)
+              )
+            : undefined}
           downloadUrl={(versionId, mode) => getWorkspaceFileVersionDownloadUrl(workspaceId, historyFile.id, versionId, mode)}
           restoreVersion={writeAllowed
             ? (version, expectedCurrentVersionId) => (

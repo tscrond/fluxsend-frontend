@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  getPersonalFileRetention,
   getPersonalFileVersionOperations,
+  getWorkspaceFileRetention,
   getWorkspaceFileVersionOperations,
+  updatePersonalFileRetention,
   updatePersonalFileVersionComment,
+  updateWorkspaceFileRetention,
   updateWorkspaceFileVersionComment,
   type FileVersion,
+  type FileVersionRetention,
 } from '@/api';
 
 const updatedVersion: FileVersion = {
@@ -19,9 +24,9 @@ const updatedVersion: FileVersion = {
   comment: 'Ready for review',
 };
 
-function mockResponse() {
-  const fetchMock = vi.fn().mockResolvedValue(new Response(
-    JSON.stringify({ status: 200, response: updatedVersion }),
+function mockResponse(payload: FileVersion | FileVersionRetention = updatedVersion) {
+  const fetchMock = vi.fn().mockImplementation(async () => new Response(
+    JSON.stringify({ status: 200, response: payload }),
     { status: 200 },
   ));
   vi.stubGlobal('fetch', fetchMock);
@@ -49,6 +54,51 @@ describe('version operation API', () => {
       '/workspaces/workspace%2F1/files/file%2F2/version-operations?limit=25&cursor=next',
       expect.objectContaining({ credentials: 'include' }),
     );
+  });
+});
+
+describe('version retention API', () => {
+  it('loads personal file retention and sends explicit or inherited updates', async () => {
+    const fetchMock = mockResponse();
+
+    await getPersonalFileRetention(7);
+    await updatePersonalFileRetention(7, 172800);
+    await updatePersonalFileRetention(7, null);
+
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/files/7/retention', expect.objectContaining({
+      credentials: 'include',
+    }));
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/files/7/retention', {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version_retention_seconds: 172800 }),
+    });
+    expect(fetchMock).toHaveBeenNthCalledWith(3, '/files/7/retention', {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version_retention_seconds: null }),
+    });
+  });
+
+  it('loads and patches workspace file retention with encoded identifiers', async () => {
+    const fetchMock = mockResponse();
+
+    await getWorkspaceFileRetention('workspace/1', 'file/2');
+    await updateWorkspaceFileRetention('workspace/1', 'file/2', 3600);
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      '/workspaces/workspace%2F1/files/file%2F2/retention',
+      expect.objectContaining({ credentials: 'include' }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/workspaces/workspace%2F1/files/file%2F2/retention', {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version_retention_seconds: 3600 }),
+    });
   });
 });
 
