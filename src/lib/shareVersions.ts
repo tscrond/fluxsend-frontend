@@ -36,7 +36,7 @@ export function resolveShareVersionTarget({
   loading,
   loadError,
 }: {
-  fileId?: number;
+  fileId?: number | string;
   selectedVersionId: string;
   versions: FileVersion[] | null;
   loading: boolean;

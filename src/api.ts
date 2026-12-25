@@ -1071,6 +1071,8 @@ export interface WorkspaceMember {
   email: string;
   role: 'owner' | 'admin' | 'editor' | 'viewer';
   joined_at: string;
+  can_share: boolean;
+  share_permission_override: boolean | null;
 }
 
 export interface WorkspaceInvite {
@@ -1133,6 +1135,29 @@ export function changeMemberRole(workspaceId: string, userId: string, role: 'own
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ workspace_id: workspaceId, user_id: userId, role }),
+  });
+}
+
+export interface MemberSharePermission {
+  workspace_id: string;
+  user_id: string;
+  can_share: boolean;
+  share_permission_override: boolean | null;
+}
+
+export function changeMemberSharePermission(
+  workspaceId: string,
+  userId: string,
+  override: boolean | null,
+): Promise<MemberSharePermission> {
+  return request<MemberSharePermission>('/workspaces/members/share-permission', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      workspace_id: workspaceId,
+      user_id: userId,
+      share_permission_override: override,
+    }),
   });
 }
 
@@ -1302,6 +1327,120 @@ export interface WorkspaceFolderResult {
   path: string;
   created_by: string;
   created_at: string;
+}
+
+export interface WorkspaceShare {
+  id: string;
+  workspace_id: string;
+  file_id: string;
+  file_name: string;
+  path: string;
+  created_by: string;
+  created_by_email: string;
+  recipient_email?: string;
+  sharing_token: string;
+  sharing_link: string;
+  target: 'current' | 'pinned';
+  pinned_version_id?: string;
+  pinned_version_number?: number;
+  expires_at: string;
+  password_protected: boolean;
+  received: boolean;
+  revoked_at?: string;
+  created_at: string;
+}
+
+export interface WorkspaceShareCreateRequest {
+  email?: string;
+  duration: string;
+  password?: string;
+  version_id?: string;
+}
+
+export function createWorkspaceShare(
+  workspaceId: string,
+  fileId: string,
+  data: WorkspaceShareCreateRequest,
+): Promise<WorkspaceShare> {
+  return request<WorkspaceShare>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/shares`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    },
+  );
+}
+
+export function listWorkspaceShares(workspaceId: string): Promise<WorkspaceShare[]> {
+  return request<WorkspaceShare[]>(`/workspaces/${encodeURIComponent(workspaceId)}/shares`);
+}
+
+export function revokeWorkspaceShare(workspaceId: string, shareId: string): Promise<WorkspaceShare> {
+  return request<WorkspaceShare>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/shares/${encodeURIComponent(shareId)}/revoke`,
+    { method: 'POST' },
+  );
+}
+
+export interface WorkspaceShareInfo {
+  file_name: string;
+  expires_at: string;
+  password_protected: boolean;
+  target: 'current' | 'pinned';
+  pinned_version_number?: number;
+}
+
+export function getPublicWorkspaceShareInfo(token: string): Promise<WorkspaceShareInfo> {
+  return request<WorkspaceShareInfo>(`/workspace-shares/info/${encodeURIComponent(token)}`);
+}
+
+export function getTargetedWorkspaceShareInfo(token: string): Promise<WorkspaceShareInfo> {
+  return request<WorkspaceShareInfo>(`/workspace-shares/targeted/info/${encodeURIComponent(token)}`);
+}
+
+export function getPublicWorkspaceShareDownloadUrl(
+  token: string,
+  mode: 'inline' | 'download' = 'download',
+): string {
+  return `${API_BASE}/workspace-d/${encodeURIComponent(token)}?mode=${mode}`;
+}
+
+export function getTargetedWorkspaceShareDownloadUrl(
+  token: string,
+  mode: 'inline' | 'download' = 'download',
+): string {
+  return `${API_BASE}/workspace-d/private/${encodeURIComponent(token)}?mode=${mode}`;
+}
+
+export function resolvePublicWorkspaceShare(
+  token: string,
+  mode: 'inline' | 'download',
+  password: string,
+): Promise<ResolveShareResponse> {
+  return request<ResolveShareResponse>(
+    `/workspace-shares/resolve/${encodeURIComponent(token)}?mode=${mode}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    },
+  );
+}
+
+export function resolveTargetedWorkspaceShare(
+  token: string,
+  mode: 'inline' | 'download',
+  password: string,
+): Promise<ResolveShareResponse> {
+  return request<ResolveShareResponse>(
+    `/workspace-shares/targeted/resolve/${encodeURIComponent(token)}?mode=${mode}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    },
+  );
 }
 
 export function getWorkspaceFilesTree(workspaceId: string, path?: string): Promise<WorkspaceFilesTree> {
