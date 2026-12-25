@@ -268,6 +268,7 @@ export default function SendMePage() {
   }
 
   const { info } = infoState;
+  const isPersonalScope = info.scope === 'personal';
 
   if (info.status === 'expired') {
     return card(
@@ -279,7 +280,9 @@ export default function SendMePage() {
           </Box>
           <Typography variant="h4" component="h1">Link expired</Typography>
           <Typography variant="body2" color="text.secondary">
-            This upload link has expired. Ask the workspace owner for a new link.
+            {isPersonalScope
+              ? 'This upload link has expired. Ask the link owner for a new link.'
+              : 'This upload link has expired. Ask the workspace owner for a new link.'}
           </Typography>
         </Box>
       </>,
@@ -314,14 +317,20 @@ export default function SendMePage() {
       {logo}
       <Typography variant="h4" component="h1" sx={{ mb: 1 }}>Send files</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
-        Upload files to <strong>{info.workspace_name}</strong>. No account is needed.
+        {isPersonalScope ? (
+          <>Upload files to your private storage destination. No account is needed.</>
+        ) : (
+          <>Upload files to <strong>{info.workspace_name}</strong>. No account is needed.</>
+        )}
       </Typography>
 
       <Stack spacing={2}>
         <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
-          <Typography variant="caption" color="text.secondary">Workspace</Typography>
+          <Typography variant="caption" color="text.secondary">
+            {isPersonalScope ? 'Upload target' : 'Workspace'}
+          </Typography>
           <Typography variant="body2" fontWeight={700} sx={{ mb: 1.25 }}>
-            {info.workspace_name}
+            {isPersonalScope ? 'Private storage' : info.workspace_name}
           </Typography>
           <Typography variant="caption" color="text.secondary">Destination folder</Typography>
           <Typography variant="body2" fontWeight={700} sx={{ wordBreak: 'break-word' }}>

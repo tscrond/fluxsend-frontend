@@ -1683,7 +1683,8 @@ export function getWorkspaceFileDownloadUrl(workspaceId: string, fileId: string,
 
 export interface SendMeLink {
   id: string;
-  workspace_id: string;
+  workspace_id?: string | null;
+  scope: 'personal' | 'workspace';
   created_by: string;
   created_by_email: string;
   destination_folder: string;
@@ -1705,10 +1706,12 @@ export interface SendMeLinkUpload {
   uploaded_at: string;
   workspace_file_id?: string;
   file_version_id?: string;
+  personal_file_id?: number;
 }
 
 export interface SendMeLinkPublicInfo {
   status: 'active' | 'expired' | 'revoked';
+  scope: 'personal' | 'workspace';
   destination_folder: string;
   workspace_name: string;
   expires_at?: string | null;
@@ -1720,21 +1723,25 @@ export interface SendMeLinkCreateRequest {
   duration?: string;
 }
 
-export function createSendMeLink(
-  workspaceId: string,
-  input: SendMeLinkCreateRequest,
-): Promise<SendMeLink> {
+function buildSendMeLinkCreatePayload(input: SendMeLinkCreateRequest): SendMeLinkCreateRequest {
   const payload: SendMeLinkCreateRequest = {};
   const destinationFolder = input.destination_folder?.trim();
   if (destinationFolder) payload.destination_folder = destinationFolder;
   const duration = input.duration?.trim();
   if (duration) payload.duration = duration;
+  return payload;
+}
+
+export function createSendMeLink(
+  workspaceId: string,
+  input: SendMeLinkCreateRequest,
+): Promise<SendMeLink> {
   return request<SendMeLink>(
     `/workspaces/${encodeURIComponent(workspaceId)}/send-me-links`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(buildSendMeLinkCreatePayload(input)),
     },
   );
 }
@@ -1753,6 +1760,36 @@ export function revokeSendMeLink(workspaceId: string, linkId: string): Promise<S
 export function listSendMeLinkUploads(workspaceId: string, linkId: string): Promise<SendMeLinkUpload[]> {
   return request<SendMeLinkUpload[]>(
     `/workspaces/${encodeURIComponent(workspaceId)}/send-me-links/${encodeURIComponent(linkId)}/uploads`,
+  );
+}
+
+export function createPersonalSendMeLink(
+  input: SendMeLinkCreateRequest,
+): Promise<SendMeLink> {
+  return request<SendMeLink>(
+    '/send-me-links',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(buildSendMeLinkCreatePayload(input)),
+    },
+  );
+}
+
+export function listPersonalSendMeLinks(): Promise<SendMeLink[]> {
+  return request<SendMeLink[]>('/send-me-links');
+}
+
+export function revokePersonalSendMeLink(linkId: string): Promise<SendMeLink> {
+  return request<SendMeLink>(
+    `/send-me-links/${encodeURIComponent(linkId)}/revoke`,
+    { method: 'POST' },
+  );
+}
+
+export function listPersonalSendMeLinkUploads(linkId: string): Promise<SendMeLinkUpload[]> {
+  return request<SendMeLinkUpload[]>(
+    `/send-me-links/${encodeURIComponent(linkId)}/uploads`,
   );
 }
 

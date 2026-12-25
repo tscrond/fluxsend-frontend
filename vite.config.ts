@@ -26,6 +26,7 @@ export default defineConfig({
       '/workspace-d/': { target: 'http://localhost:3000', changeOrigin: true },
       '/share/': { target: 'http://localhost:3000', changeOrigin: true },
       '/send-me/': { target: 'http://localhost:3000', changeOrigin: true },
+      '/send-me-links': { target: 'http://localhost:3000', changeOrigin: true },
     },
   },
 })

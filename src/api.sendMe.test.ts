@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  createPersonalSendMeLink,
   createSendMeLink,
   getSendMeLinkInfo,
+  listPersonalSendMeLinkUploads,
+  listPersonalSendMeLinks,
   listSendMeLinkUploads,
   listSendMeLinks,
+  revokePersonalSendMeLink,
   revokeSendMeLink,
   uploadSendMeFile,
 } from '@/api';
@@ -133,10 +137,74 @@ describe('send-me management API', () => {
   });
 });
 
+describe('personal send-me management API', () => {
+  it('creates a personal link and trims empty fields', async () => {
+    const fetchMock = mockFetch({ id: 'personal-link-1' }, { id: 'personal-link-2' });
+
+    await createPersonalSendMeLink({
+      destination_folder: ' /Inbox ',
+      duration: '72h',
+    });
+    await createPersonalSendMeLink({
+      destination_folder: '   ',
+      duration: '',
+    });
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      '/send-me-links',
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          destination_folder: '/Inbox',
+          duration: '72h',
+        }),
+      },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/send-me-links',
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      },
+    );
+  });
+
+  it('lists, revokes, and loads personal upload history with encoded identifiers', async () => {
+    const fetchMock = mockFetch([], { id: 'link-1', status: 'revoked' }, []);
+
+    await listPersonalSendMeLinks();
+    await revokePersonalSendMeLink('link/2');
+    await listPersonalSendMeLinkUploads('link/2');
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      '/send-me-links',
+      expect.objectContaining({ credentials: 'include' }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/send-me-links/link%2F2/revoke',
+      expect.objectContaining({ method: 'POST', credentials: 'include' }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      '/send-me-links/link%2F2/uploads',
+      expect.objectContaining({ credentials: 'include' }),
+    );
+  });
+});
+
 describe('send-me public API', () => {
   it('loads public link info with an encoded token', async () => {
     const fetchMock = mockFetch({
       status: 'active',
+      scope: 'workspace',
       destination_folder: '/inbox',
       workspace_name: 'Acme',
       max_file_size_bytes: 0,

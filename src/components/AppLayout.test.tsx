@@ -58,6 +58,7 @@ describe('AppLayout mobile navigation', () => {
       'Uploads',
       'Shared by Me',
       'Received',
+      'Send-me links',
       'Workspaces',
       'Versioning',
       'API Keys',
@@ -66,6 +67,7 @@ describe('AppLayout mobile navigation', () => {
     ]) {
       expect(await screen.findByRole('link', { name: label })).toBeTruthy();
     }
+    expect(screen.getByRole('link', { name: 'Send-me links' }).getAttribute('href')).toBe('/send-me');
   });
 
   it('closes the temporary drawer after navigating to another path', async () => {

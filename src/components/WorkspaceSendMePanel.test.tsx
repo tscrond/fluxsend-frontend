@@ -23,6 +23,7 @@ function link(overrides: Partial<SendMeLink> = {}): SendMeLink {
   return {
     id: 'link-1',
     workspace_id: 'workspace-1',
+    scope: 'workspace',
     created_by: 'user-1',
     created_by_email: 'owner@example.com',
     destination_folder: '/inbox',
@@ -204,5 +205,15 @@ describe('WorkspaceSendMePanel', () => {
     await waitFor(() => expect(
       (screen.getByRole('button', { name: 'Revoke send-me link for /inbox' }) as HTMLButtonElement).disabled,
     ).toBe(true));
+  });
+
+  it('shows an error instead of an empty list when the workspace is forbidden', async () => {
+    apiMocks.listSendMeLinks.mockRejectedValue(new Error('Forbidden'));
+    renderPanel();
+
+    expect(await screen.findByText('Forbidden')).toBeTruthy();
+    const alerts = screen.getAllByRole('alert');
+    expect(alerts.some((alert) => alert.textContent?.includes('Forbidden'))).toBe(true);
+    expect(screen.queryByText('No send-me links')).toBeNull();
   });
 });

@@ -24,6 +24,7 @@ vi.mock('@/api', async (importOriginal) => {
 function activeInfo(overrides: Partial<SendMeLinkPublicInfo> = {}): SendMeLinkPublicInfo {
   return {
     status: 'active',
+    scope: 'workspace',
     destination_folder: '/inbox',
     workspace_name: 'Acme Workspace',
     expires_at: '2026-12-27T10:00:00Z',
@@ -111,6 +112,26 @@ describe('SendMePage', () => {
     expect(await screen.findByText(/Uploaded/)).toBeTruthy();
     expect(screen.getByText('1 uploaded, 1 failed. You can retry failed files.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Retry report.pdf' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /download|preview|browse/i })).toBeNull();
+  });
+
+  it('shows personal links as uploading to private storage without a workspace name', async () => {
+    mocks.getSendMeLinkInfo.mockResolvedValue(activeInfo({
+      scope: 'personal',
+      workspace_name: '',
+      destination_folder: '/Inbox',
+    }));
+
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'Send files' })).toBeTruthy();
+    expect(screen.getByText('Private storage')).toBeTruthy();
+    expect(screen.getByText('Upload files to your private storage destination. No account is needed.')).toBeTruthy();
+    expect(screen.getByText('/Inbox')).toBeTruthy();
+    expect(screen.getByText('Maximum file size: 1 MB per file')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Select files' })).toBeTruthy();
+    expect(screen.queryByText('Workspace')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
     expect(screen.queryByRole('button', { name: /download|preview|browse/i })).toBeNull();
   });
 
