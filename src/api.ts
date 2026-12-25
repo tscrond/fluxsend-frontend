@@ -54,14 +54,13 @@ function parseApiResponseBody<T>(text: string): T {
   }
 }
 
-async function request<T>(path: string, options: RequestInit & { rawResponse?: boolean } = {}): Promise<T> {
-  const { rawResponse, ...fetchOptions } = options;
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const url = `${API_BASE}${path}`;
   const res = await fetch(url, {
-    ...fetchOptions,
+    ...options,
     credentials: 'include',
     headers: {
-      ...fetchOptions.headers,
+      ...options.headers,
     },
   });
 
@@ -872,6 +871,36 @@ export interface FileVersionPage {
   next_cursor?: string;
 }
 
+export type VersionOperationAction =
+  | 'upload_complete'
+  | 'restore'
+  | 'delete'
+  | 'comment_update'
+  | 'retention';
+
+export interface VersionOperation {
+  id: string;
+  actor_kind: 'session' | 'api_key' | 'worker' | string;
+  actor_id: string;
+  actor_display?: string;
+  action: VersionOperationAction | string;
+  source_version_id?: string;
+  result_version_id?: string;
+  source_version_number?: number;
+  result_version_number?: number;
+  created_at: string;
+  outcome: 'succeeded' | 'failed' | 'denied' | 'conflict' | 'invalid' | string;
+  reason?: string;
+  source?: string;
+  correlation_id: string;
+  detail: Record<string, unknown>;
+}
+
+export interface VersionOperationPage {
+  operations: VersionOperation[] | null;
+  next_cursor?: string;
+}
+
 export interface VersionDeletionCandidate {
   version_id: string;
   file_id: string;
@@ -920,6 +949,18 @@ export function getPersonalFileVersionDownloadUrl(
   mode: 'inline' | 'download' = 'download',
 ): string {
   return `${API_BASE}/files/${encodeURIComponent(String(fileId))}/versions/${encodeURIComponent(versionId)}/download?mode=${mode}`;
+}
+
+export function getPersonalFileVersionOperations(
+  fileId: number,
+  cursor?: string,
+  limit = 25,
+): Promise<VersionOperationPage> {
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (cursor) query.set('cursor', cursor);
+  return request<VersionOperationPage>(
+    `/files/${encodeURIComponent(String(fileId))}/version-operations?${query}`,
+  );
 }
 
 export function deletePersonalFileVersion(fileId: number, versionId: string): Promise<{ version_id: string }> {
@@ -1273,6 +1314,19 @@ export function getWorkspaceFileVersionDownloadUrl(
   mode: 'inline' | 'download' = 'download',
 ): string {
   return `${API_BASE}/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/versions/${encodeURIComponent(versionId)}/download?mode=${mode}`;
+}
+
+export function getWorkspaceFileVersionOperations(
+  workspaceId: string,
+  fileId: string,
+  cursor?: string,
+  limit = 25,
+): Promise<VersionOperationPage> {
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (cursor) query.set('cursor', cursor);
+  return request<VersionOperationPage>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/files/${encodeURIComponent(fileId)}/version-operations?${query}`,
+  );
 }
 
 export function deleteWorkspaceFileVersion(

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   getFilesTree, deleteFile, deleteFilesBatch, deleteFolder, moveFile, moveFolder,
   getPrivateDownloadToken, getPrivateDownloadUrl,
-  getPersonalFileVersions, getPersonalFileVersionDownloadUrl,
+  getPersonalFileVersions, getPersonalFileVersionDownloadUrl, getPersonalFileVersionOperations,
   deletePersonalFileVersion, updatePersonalFileVersionComment, restorePersonalFileVersion,
   getUserBucket,
   type TreeEntry, type TreeResponse, type ObjectMetadata,
@@ -774,6 +774,7 @@ export default function FilesPage() {
           open
           fileName={historyFile.name}
           loadPage={(cursor) => getPersonalFileVersions(historyFile.id!, cursor)}
+          loadOperations={(cursor) => getPersonalFileVersionOperations(historyFile.id!, cursor)}
           downloadUrl={(versionId, mode) => getPersonalFileVersionDownloadUrl(historyFile.id!, versionId, mode)}
           restoreVersion={(version, expectedCurrentVersionId) => (
             restorePersonalFileVersion(historyFile.id!, version.id, expectedCurrentVersionId)

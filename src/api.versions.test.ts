@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  getPersonalFileVersionOperations,
+  getWorkspaceFileVersionOperations,
   updatePersonalFileVersionComment,
   updateWorkspaceFileVersionComment,
   type FileVersion,
@@ -28,6 +30,26 @@ function mockResponse() {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe('version operation API', () => {
+  it('requests newest personal activity with a safe opaque cursor', async () => {
+    const fetchMock = mockResponse();
+    await getPersonalFileVersionOperations(7, 'opaque_cursor-2', 25);
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/files/7/version-operations?limit=25&cursor=opaque_cursor-2',
+      expect.objectContaining({ credentials: 'include' }),
+    );
+  });
+
+  it('requests workspace activity with URL-encoded identifiers', async () => {
+    const fetchMock = mockResponse();
+    await getWorkspaceFileVersionOperations('workspace/1', 'file/2', 'next');
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/workspaces/workspace%2F1/files/file%2F2/version-operations?limit=25&cursor=next',
+      expect.objectContaining({ credentials: 'include' }),
+    );
+  });
 });
 
 describe('version comment API', () => {

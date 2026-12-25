@@ -9,6 +9,7 @@ import {
   getWorkspaceFileDownloadUrl,
   getWorkspaceFileVersions,
   getWorkspaceFileVersionDownloadUrl,
+  getWorkspaceFileVersionOperations,
   deleteWorkspaceFileVersion, updateWorkspaceFileVersionComment, restoreWorkspaceFileVersion,
   type WorkspaceFileEntry,
   type WorkspaceFolderEntry,
@@ -691,6 +692,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
           open
           fileName={historyFile.name}
           loadPage={(cursor) => getWorkspaceFileVersions(workspaceId, historyFile.id, cursor)}
+          loadOperations={(cursor) => getWorkspaceFileVersionOperations(workspaceId, historyFile.id, cursor)}
           downloadUrl={(versionId, mode) => getWorkspaceFileVersionDownloadUrl(workspaceId, historyFile.id, versionId, mode)}
           restoreVersion={writeAllowed
             ? (version, expectedCurrentVersionId) => (
