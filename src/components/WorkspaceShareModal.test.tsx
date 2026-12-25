@@ -111,6 +111,8 @@ describe('WorkspaceShareModal', () => {
       'file-1',
       { duration: '24h' },
     );
+    const completed = await screen.findByRole('button', { name: 'Completed' });
+    expect(completed.classList.contains('confirmation-pulse')).toBe(true);
     expect(await screen.findByText(/Public link: anyone who receives the URL/i)).toBeTruthy();
     expect(screen.getByText('No password')).toBeTruthy();
     expect(screen.getByText('Follows current version')).toBeTruthy();

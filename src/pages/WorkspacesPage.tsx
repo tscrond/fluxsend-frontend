@@ -29,6 +29,7 @@ import {
 } from '@mui/material';
 import { LayoutGrid, Plus, Trash2, ArrowRight, Check, X, Pencil } from 'lucide-react';
 import PageLoadingState from '@/components/PageLoadingState';
+import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 
 const ROLE_COLORS: Record<string, 'default' | 'primary' | 'secondary' | 'warning' | 'error'> = {
   owner: 'primary',
@@ -341,19 +342,22 @@ export default function WorkspacesPage() {
           <DialogContentText>
             Are you sure you want to delete <strong>{deleteTarget?.name}</strong>? This action cannot be undone and will remove all members and invites.
           </DialogContentText>
+          <DialogContentText id="delete-workspace-hold-help" sx={{ mt: 1.5, color: 'text.secondary', typography: 'caption' }}>
+            Press and hold the delete button until the fill completes.
+          </DialogContentText>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteTarget(null)} disabled={deleting}>
             Cancel
           </Button>
-          <Button
-            onClick={handleDelete}
-            color="error"
-            variant="contained"
-            disabled={deleting}
-          >
-            {deleting ? 'Deleting…' : 'Delete'}
-          </Button>
+          <HoldToConfirmButton
+            label="Hold to delete"
+            holdingLabel="Keep holding…"
+            confirmingLabel="Deleting…"
+            busy={deleting}
+            describedBy="delete-workspace-hold-help"
+            onConfirm={() => void handleDelete()}
+          />
         </DialogActions>
       </Dialog>
     </div>
