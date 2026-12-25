@@ -1,5 +1,4 @@
 import { useEffect, useState, useCallback } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
 import { useAuth } from '@/hooks/useAuth';
 import { getUserStats, listWorkspaces, getWorkspaceQuota, type UserStats, type Workspace, type WorkspaceQuota } from '@/api';
 import { onDataRefresh } from '@/lib/dataRefresh';
@@ -193,7 +192,6 @@ function mergeDailyActivity(
 export default function AnalyticsPage() {
   const { user } = useAuth();
   const theme = useTheme();
-  const reduceMotion = useReducedMotion();
   const [stats, setStats] = useState<UserStats | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [wsQuotas, setWsQuotas] = useState<Record<string, WorkspaceQuota>>({});
@@ -260,12 +258,7 @@ export default function AnalyticsPage() {
   if (!stats) return null;
 
   return (
-    <motion.div
-      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-      style={{ willChange: reduceMotion ? undefined : 'transform, opacity' }}
-    >
+    <div>
       {/* Header */}
       <Box className="mb-6 flex items-start justify-between gap-3 flex-wrap">
         <div>
@@ -390,7 +383,7 @@ export default function AnalyticsPage() {
           </ResponsiveContainer>
         </Box>
       </Paper>
-    </motion.div>
+    </div>
   );
 }
 

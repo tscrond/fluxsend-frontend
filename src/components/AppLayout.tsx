@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { NavLink, useLocation, useNavigate, useOutlet } from 'react-router';
 import { useAuth } from '@/hooks/useAuth';
 import UploadsPanel from '@/components/UploadsPanel';
 import { useThemeMode } from '@/hooks/useThemeMode';
@@ -44,6 +44,7 @@ import {
 } from 'lucide-react';
 import GlobalDragUpload from '@/components/GlobalDragUpload';
 import AnimatedIconSwap from '@/components/AnimatedIconSwap';
+import SectionTransition from '@/components/SectionTransition';
 
 const DRAWER_WIDTH = 248;
 
@@ -76,6 +77,7 @@ export default function AppLayout() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const navigate = useNavigate();
+  const outlet = useOutlet();
   const { drawerOpen, openDrawer, closeDrawer, pendingCount, activeCount, failedCount } = useUploadManager();
 
   if (previousPathname !== location.pathname) {
@@ -388,9 +390,9 @@ export default function AppLayout() {
 
         <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <GlobalDragUpload />
-          <div key={location.pathname} className="page-enter">
-            <Outlet />
-          </div>
+          <SectionTransition transitionKey={location.pathname}>
+            {outlet}
+          </SectionTransition>
         </main>
       </div>
       </div>

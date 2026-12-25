@@ -2,16 +2,30 @@ import { alpha, createTheme } from '@mui/material/styles';
 
 export type ThemeMode = 'light' | 'dark';
 
+export const motionDurations = {
+  fast: 0.14,
+  normal: 0.22,
+  moderate: 0.3,
+  slow: 0.38,
+} as const;
+
+export const motionCurves = {
+  standard: [0.32, 0.72, 0, 1] as [number, number, number, number],
+  exit: [0.3, 0, 1, 0.3] as [number, number, number, number],
+} as const;
+
+const cssEasing = (curve: readonly number[]) => `cubic-bezier(${curve.join(', ')})`;
+
 export const motionTokens = {
   duration: {
-    fast: '140ms',
-    normal: '220ms',
-    moderate: '300ms',
-    slow: '380ms',
+    fast: `${motionDurations.fast * 1000}ms`,
+    normal: `${motionDurations.normal * 1000}ms`,
+    moderate: `${motionDurations.moderate * 1000}ms`,
+    slow: `${motionDurations.slow * 1000}ms`,
   },
   easing: {
-    standard: 'cubic-bezier(0.32, 0.72, 0, 1)',
-    exit: 'cubic-bezier(0.3, 0, 1, 0.3)',
+    standard: cssEasing(motionCurves.standard),
+    exit: cssEasing(motionCurves.exit),
   },
 } as const;
 

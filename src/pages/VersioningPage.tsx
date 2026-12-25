@@ -410,7 +410,7 @@ export default function VersioningPage() {
     : `${activeWorkspace?.name ?? 'Workspace'}${folderPath === '/' ? '' : folderPath}`;
 
   return (
-    <div className="page-enter">
+    <div>
       <Box className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <Typography variant="h4" component="h1">Versioning</Typography>

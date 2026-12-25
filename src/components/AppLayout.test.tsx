@@ -39,6 +39,35 @@ afterEach(() => {
 });
 
 describe('AppLayout mobile navigation', () => {
+  it('routes every main sidebar section through the shared page outlet', async () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/files']}>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route path="*" element={null} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const menuButton = container.querySelector('.lucide-menu')?.closest('button');
+    fireEvent.click(menuButton!);
+
+    for (const label of [
+      'My Files',
+      'Uploads',
+      'Shared by Me',
+      'Received',
+      'Workspaces',
+      'Versioning',
+      'API Keys',
+      'Analytics',
+      'Settings',
+    ]) {
+      expect(await screen.findByRole('link', { name: label })).toBeTruthy();
+    }
+  });
+
   it('closes the temporary drawer after navigating to another path', async () => {
     const { container } = render(
       <MemoryRouter initialEntries={['/files']}>
@@ -60,6 +89,29 @@ describe('AppLayout mobile navigation', () => {
 
     await waitFor(() => {
       expect(screen.queryByRole('link', { name: 'Uploads' })).toBeNull();
+    });
+  });
+
+  it('renders the destination section after the shared transition completes', async () => {
+    render(
+      <MemoryRouter initialEntries={['/files']}>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route path="files" element={<h1>My files content</h1>} />
+            <Route path="analytics" element={<h1>Analytics content</h1>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'My files content' })).toBeTruthy();
+    const menuButton = document.querySelector('.lucide-menu')?.closest('button');
+    fireEvent.click(menuButton!);
+    fireEvent.click(await screen.findByRole('link', { name: 'Analytics' }));
+
+    expect(await screen.findByRole('heading', { name: 'Analytics content' })).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: 'My files content' })).toBeNull();
     });
   });
 });

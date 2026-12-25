@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   getWorkspaceMembers,
   getWorkspaceInvites,
@@ -23,6 +22,7 @@ import WorkspaceAPIKeysPanel from '@/components/WorkspaceAPIKeysPanel';
 import WorkspaceMemberSharePermission from '@/components/WorkspaceMemberSharePermission';
 import WorkspaceSharesPanel from '@/components/WorkspaceSharesPanel';
 import SectionSkeleton from '@/components/SectionSkeleton';
+import SectionTransition from '@/components/SectionTransition';
 import {
   Box,
   Paper,
@@ -74,7 +74,6 @@ export default function WorkspaceDetailPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
-  const reduceMotion = useReducedMotion();
 
   // Workspace info passed via navigation state from the list page
   const workspace: Workspace | undefined = (location.state as { workspace?: Workspace })?.workspace;
@@ -309,15 +308,7 @@ export default function WorkspaceDetailPage() {
         )}
       </Tabs>
 
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={tab}
-          initial={reduceMotion ? false : { opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-          transition={reduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
-          style={{ willChange: reduceMotion ? undefined : 'transform, opacity' }}
-        >
+      <SectionTransition transitionKey={tab}>
       {/* Members tab */}
       {tab === 'members' && (
         <Paper variant="outlined">
@@ -734,8 +725,7 @@ export default function WorkspaceDetailPage() {
           </div>
         </Box>
       )}
-        </motion.div>
-      </AnimatePresence>
+      </SectionTransition>
     </div>
   );
 }

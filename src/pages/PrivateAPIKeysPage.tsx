@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Alert,
   Box,
@@ -18,6 +17,7 @@ import { listWorkspaces, type Workspace } from '@/api';
 import WorkspaceAPIKeysPanel from '@/components/WorkspaceAPIKeysPanel';
 import PrivateAPIKeysPanel from '@/components/PrivateAPIKeysPanel';
 import SectionSkeleton from '@/components/SectionSkeleton';
+import SectionTransition from '@/components/SectionTransition';
 import { useToast } from '@/hooks/useToast';
 
 type APIKeyMode = 'personal' | 'workspace';
@@ -32,7 +32,6 @@ export default function PrivateAPIKeysPage() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [loadingWorkspaces, setLoadingWorkspaces] = useState(true);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState('');
-  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     let cancelled = false;
@@ -112,15 +111,7 @@ export default function PrivateAPIKeysPage() {
         <Tab value="workspace" label="Workspace" />
       </Tabs>
 
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={mode}
-          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-          transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-          style={{ willChange: reduceMotion ? undefined : 'transform, opacity' }}
-        >
+      <SectionTransition transitionKey={mode}>
           {mode === 'personal' ? (
             <PrivateAPIKeysPanel />
           ) : (
@@ -166,8 +157,7 @@ export default function PrivateAPIKeysPage() {
           {selectedWorkspace && <WorkspaceAPIKeysPanel workspaceId={selectedWorkspace.workspace_id} />}
         </Box>
           )}
-        </motion.div>
-      </AnimatePresence>
+      </SectionTransition>
     </div>
   );
 }

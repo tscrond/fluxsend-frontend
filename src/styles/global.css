@@ -90,10 +90,6 @@ p {
   transform: translateY(-160%);
 }
 
-.page-enter {
-  animation: page-enter var(--motion-slow) var(--motion-ease) backwards;
-}
-
 .surface-enter {
   animation: surface-enter var(--motion-moderate) var(--motion-ease) backwards;
 }
@@ -159,18 +155,6 @@ p {
     transform: translateY(-2px);
     border-color: color-mix(in srgb, var(--app-focus, #818cf8) 38%, var(--app-border, #30363d));
     box-shadow: 0 18px 34px -28px rgba(2, 6, 23, 0.72);
-  }
-}
-
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -251,7 +235,6 @@ p {
     transition-duration: 0.001ms !important;
   }
 
-  .page-enter,
   .surface-enter,
   .login-form-enter,
   .login-copy-enter,

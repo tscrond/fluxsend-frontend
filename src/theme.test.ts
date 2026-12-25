@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createAppTheme, motionTokens, type ThemeMode } from '@/theme';
+import {
+  createAppTheme,
+  motionCurves,
+  motionDurations,
+  motionTokens,
+  type ThemeMode,
+} from '@/theme';
 
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16) / 255);
@@ -31,5 +37,7 @@ describe.each<ThemeMode>(['light', 'dark'])('application theme %s', (mode) => {
 
 it('keeps product motion brief and consistent', () => {
   expect(Object.values(motionTokens.duration).every((value) => Number.parseInt(value, 10) <= 400)).toBe(true);
+  expect(motionTokens.duration.normal).toBe(`${motionDurations.normal * 1000}ms`);
   expect(motionTokens.easing.standard).toBe('cubic-bezier(0.32, 0.72, 0, 1)');
+  expect(motionCurves.standard).toEqual([0.32, 0.72, 0, 1]);
 });
