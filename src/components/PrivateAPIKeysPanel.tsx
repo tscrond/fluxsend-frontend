@@ -179,7 +179,7 @@ export default function PrivateAPIKeysPanel() {
         setDescription('');
         setSelectedScopes(['private_files:read']);
         setCreationCompleted(false);
-      }, 650);
+      }, 1500);
       toast('success', 'Private API key created. Copy it now; plaintext is only available after creation.');
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to create private API key');
@@ -289,6 +289,7 @@ export default function PrivateAPIKeysPanel() {
             <Button
               type="submit"
               variant="contained"
+              color={creationCompleted ? 'success' : 'primary'}
               className={creationCompleted ? 'confirmation-pulse' : undefined}
               disabled={creating || creationCompleted || !name.trim() || selectedScopes.length === 0}
             >
