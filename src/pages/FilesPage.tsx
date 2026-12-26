@@ -16,6 +16,7 @@ import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
 import PageLoadingState from '@/components/PageLoadingState';
 import RefreshButton from '@/components/RefreshButton';
 import AnimatedButtonContent from '@/components/AnimatedButtonContent';
+import FadeInContent from '@/components/FadeInContent';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 import CurrentVersionChip from '@/components/CurrentVersionChip';
 import {
@@ -367,7 +368,8 @@ export default function FilesPage() {
   }
 
   return (
-    <div>
+    <FadeInContent>
+      <div>
       <Box className="mb-6 flex items-start justify-between gap-3 flex-wrap">
         <div>
           <Typography variant="h4" component="h1">My files</Typography>
@@ -892,6 +894,7 @@ export default function FilesPage() {
           onClose={() => setHistoryFile(null)}
         />
       )}
-    </div>
+      </div>
+    </FadeInContent>
   );
 }

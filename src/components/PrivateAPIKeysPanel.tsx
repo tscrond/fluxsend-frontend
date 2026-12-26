@@ -26,6 +26,7 @@ import {
 } from '@mui/material';
 import { Check, Copy, Eye, EyeOff, KeyRound, Trash2 } from 'lucide-react';
 import AnimatedIconSwap from '@/components/AnimatedIconSwap';
+import APIScopeOptionLabel from '@/components/APIScopeOptionLabel';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import FadeInContent from '@/components/FadeInContent';
 import AnimatedButtonContent from '@/components/AnimatedButtonContent';
@@ -272,7 +273,7 @@ export default function PrivateAPIKeysPanel() {
                       onChange={() => toggleScope(scope.value)}
                     />
                   )}
-                  label={scope.label}
+                  label={<APIScopeOptionLabel label={scope.label} scope={scope.value} />}
                   slotProps={{ typography: { variant: 'body2' } }}
                 />
               ))}

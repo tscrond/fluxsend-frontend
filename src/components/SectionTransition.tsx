@@ -27,12 +27,12 @@ export default function SectionTransition({
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
         key={transitionKey}
-        initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-        animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, transition: enter }}
+        initial={reduceMotion ? false : { opacity: 0 }}
+        animate={reduceMotion ? { opacity: 1 } : { opacity: 1, transition: enter }}
         exit={reduceMotion
           ? { opacity: 0, transition: { duration: 0 } }
-          : { opacity: 0, y: -4, transition: exit }}
-        style={{ willChange: reduceMotion ? undefined : 'transform, opacity' }}
+          : { opacity: 0, transition: exit }}
+        style={{ willChange: reduceMotion ? undefined : 'opacity' }}
       >
         {children}
       </motion.div>

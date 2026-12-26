@@ -16,6 +16,7 @@ import {
 } from '@/api';
 import WorkspaceFilePreviewDrawer from '@/components/WorkspaceFilePreviewDrawer';
 import PageLoadingState from '@/components/PageLoadingState';
+import FadeInContent from '@/components/FadeInContent';
 import RefreshButton from '@/components/RefreshButton';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
@@ -334,10 +335,19 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
   }
 
   return (
-    <div>
+    <FadeInContent>
+      <div>
       {/* Toolbar */}
-      <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            width: { xs: '100%', sm: 'auto' },
+            flexWrap: 'wrap',
+          }}
+        >
           <RefreshButton label="Refresh folder" onClick={() => void fetchTree(currentPath)} busy={loading} />
           {writeAllowed && (
             <>
@@ -353,6 +363,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
                 size="small"
                 startIcon={<Upload size={15} />}
                 onClick={() => uploadRef.current?.click()}
+                sx={{ flex: { xs: 1, sm: 'initial' }, minWidth: 0, px: { xs: 1.25, sm: 1.5 } }}
               >
                 Upload
               </Button>
@@ -361,6 +372,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
                 size="small"
                 startIcon={<FolderPlus size={15} />}
                 onClick={() => { setNewFolderName(''); setMkdirDialogOpen(true); }}
+                sx={{ flex: { xs: 1, sm: 'initial' }, minWidth: 0, px: { xs: 1.25, sm: 1.5 } }}
               >
                 New Folder
               </Button>
@@ -374,7 +386,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
             placeholder="Search in this folder…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            sx={{ maxWidth: 300 }}
+            sx={{ width: { xs: '100%', sm: 300 }, maxWidth: { sm: 300 }, flexShrink: 0 }}
             slotProps={{
               input: {
                 startAdornment: (
@@ -929,6 +941,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
           </IconButton>
         </Toolbar>
       )}
-    </div>
+      </div>
+    </FadeInContent>
   );
 }

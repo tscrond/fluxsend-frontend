@@ -4,6 +4,7 @@ import { useToast } from '@/hooks/useToast';
 import { formatBytes, formatDateFull, isExpired, getFileIcon } from '@/lib/utils';
 import ReceivedFilePreviewDrawer from '@/components/ReceivedFilePreviewDrawer';
 import PageLoadingState from '@/components/PageLoadingState';
+import FadeInContent from '@/components/FadeInContent';
 import { Paper, Typography, Chip, Button, Box } from '@mui/material';
 import { Inbox, Download, Clock, Eye, Lock } from 'lucide-react';
 
@@ -39,7 +40,8 @@ export default function ReceivedPage() {
   }
 
   return (
-    <div>
+    <FadeInContent>
+      <div>
       <div className="mb-6">
         <Typography variant="h4" component="h1">Received files</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -143,6 +145,7 @@ export default function ReceivedPage() {
         file={previewFile}
         onClose={() => setPreviewFile(null)}
       />
-    </div>
+      </div>
+    </FadeInContent>
   );
 }

@@ -56,7 +56,7 @@ export default function WorkspaceMemberSharePermission({ workspaceId, member, on
   };
 
   return (
-    <Box sx={{ minWidth: 210 }}>
+    <Box sx={{ minWidth: { xs: 0, sm: 210 }, width: '100%' }}>
       <TextField
         select
         size="small"

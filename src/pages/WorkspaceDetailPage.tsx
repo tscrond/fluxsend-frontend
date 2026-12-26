@@ -22,6 +22,7 @@ import WorkspaceAPIKeysPanel from '@/components/WorkspaceAPIKeysPanel';
 import WorkspaceMemberSharePermission from '@/components/WorkspaceMemberSharePermission';
 import WorkspaceSharesPanel from '@/components/WorkspaceSharesPanel';
 import WorkspaceSendMePanel from '@/components/WorkspaceSendMePanel';
+import FadeInContent from '@/components/FadeInContent';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import SectionTransition from '@/components/SectionTransition';
 import {
@@ -46,6 +47,10 @@ import {
   IconButton,
   Tooltip,
   LinearProgress,
+  Divider,
+  Stack,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import { ArrowLeft, Users, Trash2, Mail, Pencil } from 'lucide-react';
 import WorkspaceFilesBrowser from '@/components/WorkspaceFilesBrowser';
@@ -75,6 +80,8 @@ export default function WorkspaceDetailPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
+  const theme = useTheme();
+  const compactLayout = useMediaQuery(theme.breakpoints.down('md'));
 
   // Workspace info passed via navigation state from the list page
   const workspace: Workspace | undefined = (location.state as { workspace?: Workspace })?.workspace;
@@ -262,6 +269,60 @@ export default function WorkspaceDetailPage() {
     }
   };
 
+  const roleOptions: Array<'owner' | 'admin' | 'editor' | 'viewer'> = workspace?.role === 'owner'
+    ? ['owner', 'admin', 'editor', 'viewer']
+    : ['admin', 'editor', 'viewer'];
+
+  const canChangeMemberRole = (member: WorkspaceMember) => (
+    member.email !== user?.email
+    && !(workspace?.role === 'admin' && member.role === 'owner')
+  );
+
+  const handleMemberUpdated = (updated: WorkspaceMember) => {
+    setMembers((current) =>
+      current.map((member) => (member.user_id === updated.user_id ? updated : member)),
+    );
+  };
+
+  const renderMemberRoleControl = (member: WorkspaceMember, fullWidth = false) => (
+    canChangeMemberRole(member) ? (
+      <Select
+        value={member.role}
+        size="small"
+        fullWidth={fullWidth}
+        disabled={updatingRole === member.user_id}
+        onChange={(e) =>
+          void handleChangeRole(member, e.target.value as 'owner' | 'admin' | 'editor' | 'viewer')
+        }
+        sx={{ fontSize: '0.8rem' }}
+      >
+        {roleOptions.map((role) => (
+          <MenuItem key={role} value={role} sx={{ fontSize: '0.8rem' }}>
+            {role}
+          </MenuItem>
+        ))}
+      </Select>
+    ) : (
+      <Chip label={member.role} size="small" color={ROLE_COLORS[member.role] ?? 'default'} />
+    )
+  );
+
+  const renderRemoveMemberButton = (member: WorkspaceMember) => (
+    member.role !== 'owner' && member.email !== user?.email ? (
+      <Tooltip title="Remove from workspace">
+        <IconButton
+          size="small"
+          color="error"
+          aria-label={`Remove ${member.email} from workspace`}
+          onClick={() => void handleRemoveMember(member)}
+          disabled={removingMember === member.user_id}
+        >
+          <Trash2 size={15} />
+        </IconButton>
+      </Tooltip>
+    ) : null
+  );
+
   return (
     <div>
       {/* Header */}
@@ -318,11 +379,34 @@ export default function WorkspaceDetailPage() {
             <Box sx={{ p: 3 }}>
               <SectionSkeleton label="Loading workspace members" variant="table" rows={4} />
             </Box>
-          ) : members.length === 0 ? (
-            <Box className="flex flex-col items-center py-12">
-              <Users size={40} className="text-slate-400 mb-3" />
-              <Typography variant="body2" color="text.secondary">No members yet</Typography>
-            </Box>
+          ) : (
+            <FadeInContent>
+            {members.length === 0 ? (
+              <Box className="flex flex-col items-center py-12">
+                <Users size={40} className="text-slate-400 mb-3" />
+                <Typography variant="body2" color="text.secondary">No members yet</Typography>
+              </Box>
+            ) : compactLayout ? (
+            <Stack divider={<Divider flexItem />}>
+              {members.map((m) => (
+                <Box key={m.user_id} sx={{ px: 2, py: 1.5 }}>
+                  <Box className="flex items-center justify-between gap-2 flex-wrap">
+                    <Typography variant="body2" fontWeight={600} sx={{ minWidth: 0, wordBreak: 'break-word' }}>
+                      {m.email}
+                    </Typography>
+                    {m.email === user?.email && (
+                      <Chip label="You" size="small" variant="outlined" sx={{ fontSize: '0.7rem', height: 18 }} />
+                    )}
+                  </Box>
+                  <Box className="flex items-center gap-2 flex-wrap" sx={{ mt: 0.75 }}>
+                    <Chip label={m.role} size="small" color={ROLE_COLORS[m.role] ?? 'default'} />
+                    <Typography variant="caption" color="text.secondary">
+                      Joined {formatDateFull(m.joined_at)}
+                    </Typography>
+                  </Box>
+                </Box>
+              ))}
+            </Stack>
           ) : (
             <TableContainer>
               <Table size="small" sx={{ minWidth: 480 }}>
@@ -357,6 +441,8 @@ export default function WorkspaceDetailPage() {
                 </TableBody>
               </Table>
             </TableContainer>
+          )}
+            </FadeInContent>
           )}
         </Paper>
       )}
@@ -528,98 +614,98 @@ export default function WorkspaceDetailPage() {
             {loadingMembers ? (
               <SectionSkeleton label="Loading manageable members" variant="table" rows={4} />
             ) : (
+              <FadeInContent>
               <Paper variant="outlined">
-                <TableContainer>
-                <Table size="small" sx={{ minWidth: 780 }}>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Email</TableCell>
-                      <TableCell>Role</TableCell>
-                      <TableCell>File sharing</TableCell>
-                      <TableCell>Joined</TableCell>
-                      <TableCell />
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {members.map((m) => {
-                      const canChangeRole =
-                        m.email !== user?.email &&
-                        !(workspace?.role === 'admin' && m.role === 'owner');
-                      const roleOptions: Array<'owner' | 'admin' | 'editor' | 'viewer'> =
-                        workspace?.role === 'owner'
-                          ? ['owner', 'admin', 'editor', 'viewer']
-                          : ['admin', 'editor', 'viewer'];
-                      return (
-                      <TableRow key={m.user_id} hover>
-                        <TableCell>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            {m.email}
-                            {m.email === user?.email && (
-                              <Chip label="You" size="small" variant="outlined" sx={{ fontSize: '0.7rem', height: 18 }} />
-                            )}
+                {compactLayout ? (
+                  <Stack divider={<Divider flexItem />}>
+                    {members.map((m) => (
+                      <Box key={m.user_id} sx={{ p: 1.5, minWidth: 0 }}>
+                        <Box className="flex items-start justify-between gap-2">
+                          <Box sx={{ minWidth: 0 }}>
+                            <Typography variant="body2" fontWeight={600} sx={{ wordBreak: 'break-word' }}>
+                              {m.email}
+                            </Typography>
+                            <Box className="flex items-center gap-1.5 flex-wrap" sx={{ mt: 0.5 }}>
+                              {m.email === user?.email && (
+                                <Chip label="You" size="small" variant="outlined" sx={{ fontSize: '0.7rem', height: 18 }} />
+                              )}
+                              <Typography variant="caption" color="text.secondary">
+                                Joined {formatDateFull(m.joined_at)}
+                              </Typography>
+                            </Box>
                           </Box>
-                        </TableCell>
-                        <TableCell sx={{ minWidth: 130 }}>
-                          {canChangeRole ? (
-                            <Select
-                              value={m.role}
-                              size="small"
-                              disabled={updatingRole === m.user_id}
-                              onChange={(e) =>
-                                handleChangeRole(m, e.target.value as 'owner' | 'admin' | 'editor' | 'viewer')
-                              }
-                              sx={{ fontSize: '0.8rem' }}
-                            >
-                              {roleOptions.map((r) => (
-                                <MenuItem key={r} value={r} sx={{ fontSize: '0.8rem' }}>
-                                  {r}
-                                </MenuItem>
-                              ))}
-                            </Select>
-                          ) : (
-                            <Chip label={m.role} size="small" color={ROLE_COLORS[m.role] ?? 'default'} />
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <WorkspaceMemberSharePermission
-                            workspaceId={workspaceId!}
-                            member={m}
-                            onUpdated={(updated) => {
-                              setMembers((current) =>
-                                current.map((member) => (
-                                  member.user_id === updated.user_id ? updated : member
-                                )),
-                              );
-                            }}
-                          />
-                        </TableCell>
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                          <Typography variant="caption" color="text.secondary">
-                            {formatDateFull(m.joined_at)}
-                          </Typography>
-                        </TableCell>
-                        <TableCell align="right">
-                          {m.role !== 'owner' && m.email !== user?.email && (
-                            <Tooltip title="Remove from workspace">
-                              <IconButton
-                                size="small"
-                                color="error"
-                                aria-label={`Remove ${m.email} from workspace`}
-                                onClick={() => handleRemoveMember(m)}
-                                disabled={removingMember === m.user_id}
-                              >
-                                <Trash2 size={15} />
-                              </IconButton>
-                            </Tooltip>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-                </TableContainer>
+                          {renderRemoveMemberButton(m)}
+                        </Box>
+                        <Box sx={{ mt: 1.25, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+                          <Box>
+                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                              Role
+                            </Typography>
+                            {renderMemberRoleControl(m, true)}
+                          </Box>
+                          <Box sx={{ minWidth: 0 }}>
+                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                              File sharing
+                            </Typography>
+                            <WorkspaceMemberSharePermission
+                              workspaceId={workspaceId!}
+                              member={m}
+                              onUpdated={handleMemberUpdated}
+                            />
+                          </Box>
+                        </Box>
+                      </Box>
+                    ))}
+                  </Stack>
+                ) : (
+                  <TableContainer>
+                    <Table size="small" sx={{ minWidth: 780 }}>
+                      <TableHead>
+                        <TableRow>
+                          <TableCell>Email</TableCell>
+                          <TableCell>Role</TableCell>
+                          <TableCell>File sharing</TableCell>
+                          <TableCell>Joined</TableCell>
+                          <TableCell />
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {members.map((m) => (
+                          <TableRow key={m.user_id} hover>
+                            <TableCell>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                {m.email}
+                                {m.email === user?.email && (
+                                  <Chip label="You" size="small" variant="outlined" sx={{ fontSize: '0.7rem', height: 18 }} />
+                                )}
+                              </Box>
+                            </TableCell>
+                            <TableCell sx={{ minWidth: 130 }}>
+                              {renderMemberRoleControl(m)}
+                            </TableCell>
+                            <TableCell>
+                              <WorkspaceMemberSharePermission
+                                workspaceId={workspaceId!}
+                                member={m}
+                                onUpdated={handleMemberUpdated}
+                              />
+                            </TableCell>
+                            <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                              <Typography variant="caption" color="text.secondary">
+                                {formatDateFull(m.joined_at)}
+                              </Typography>
+                            </TableCell>
+                            <TableCell align="right">
+                              {renderRemoveMemberButton(m)}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                )}
               </Paper>
+              </FadeInContent>
             )}
           </div>
           {/* Invite form */}
@@ -674,59 +760,99 @@ export default function WorkspaceDetailPage() {
             </Typography>
             {loadingMembers ? (
               <SectionSkeleton label="Loading workspace invitations" variant="panel" rows={3} />
-            ) : invites.length === 0 ? (
-              <Paper variant="outlined">
-                <Box className="flex flex-col items-center py-10">
-                  <Mail size={36} className="text-slate-400 mb-3" />
-                  <Typography variant="body2" color="text.secondary">No pending invites</Typography>
-                </Box>
-              </Paper>
             ) : (
-              <Paper variant="outlined">
-                <TableContainer>
-                <Table size="small" sx={{ minWidth: 420 }}>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Email</TableCell>
-                      <TableCell>Role</TableCell>
-                      <TableCell>Expires</TableCell>
-                      <TableCell />
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
+              <FadeInContent>
+              {invites.length === 0 ? (
+                <Paper variant="outlined">
+                  <Box className="flex flex-col items-center py-10">
+                    <Mail size={36} className="text-slate-400 mb-3" />
+                    <Typography variant="body2" color="text.secondary">No pending invites</Typography>
+                  </Box>
+                </Paper>
+              ) : (
+                <Paper variant="outlined">
+                {compactLayout ? (
+                  <Stack divider={<Divider flexItem />}>
                     {invites.map((inv) => (
-                      <TableRow key={inv.id} hover>
-                        <TableCell>{inv.email}</TableCell>
-                        <TableCell>
-                          <Chip label={inv.role} size="small" color={ROLE_COLORS[inv.role] ?? 'default'} />
-                        </TableCell>
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                          <Typography
-                            variant="caption"
-                            color={isExpired(inv.expires_at) ? 'error' : 'text.secondary'}
-                          >
-                            {isExpired(inv.expires_at) ? 'Expired' : formatDateFull(inv.expires_at)}
-                          </Typography>
-                        </TableCell>
-                        <TableCell align="right">
+                      <Box key={inv.id} sx={{ px: 2, py: 1.5 }}>
+                        <Box className="flex items-start justify-between gap-2">
+                          <Box sx={{ minWidth: 0 }}>
+                            <Typography variant="body2" fontWeight={600} sx={{ wordBreak: 'break-word' }}>
+                              {inv.email}
+                            </Typography>
+                            <Box className="flex items-center gap-2 flex-wrap" sx={{ mt: 0.75 }}>
+                              <Chip label={inv.role} size="small" color={ROLE_COLORS[inv.role] ?? 'default'} />
+                              <Typography
+                                variant="caption"
+                                color={isExpired(inv.expires_at) ? 'error' : 'text.secondary'}
+                              >
+                                {isExpired(inv.expires_at) ? 'Expired' : `Expires ${formatDateFull(inv.expires_at)}`}
+                              </Typography>
+                            </Box>
+                          </Box>
                           <Tooltip title="Remove invite">
                             <IconButton
                               size="small"
                               color="error"
                               aria-label={`Delete invite for ${inv.email}`}
-                              onClick={() => handleDeleteInvite(inv)}
+                              onClick={() => void handleDeleteInvite(inv)}
                               disabled={removingInvite === inv.id}
                             >
                               <Trash2 size={15} />
                             </IconButton>
                           </Tooltip>
-                        </TableCell>
-                      </TableRow>
+                        </Box>
+                      </Box>
                     ))}
-                  </TableBody>
-                </Table>
-                </TableContainer>
+                  </Stack>
+                ) : (
+                  <TableContainer>
+                    <Table size="small" sx={{ minWidth: 420 }}>
+                      <TableHead>
+                        <TableRow>
+                          <TableCell>Email</TableCell>
+                          <TableCell>Role</TableCell>
+                          <TableCell>Expires</TableCell>
+                          <TableCell />
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {invites.map((inv) => (
+                          <TableRow key={inv.id} hover>
+                            <TableCell>{inv.email}</TableCell>
+                            <TableCell>
+                              <Chip label={inv.role} size="small" color={ROLE_COLORS[inv.role] ?? 'default'} />
+                            </TableCell>
+                            <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                              <Typography
+                                variant="caption"
+                                color={isExpired(inv.expires_at) ? 'error' : 'text.secondary'}
+                              >
+                                {isExpired(inv.expires_at) ? 'Expired' : formatDateFull(inv.expires_at)}
+                              </Typography>
+                            </TableCell>
+                            <TableCell align="right">
+                              <Tooltip title="Remove invite">
+                                <IconButton
+                                  size="small"
+                                  color="error"
+                                  aria-label={`Delete invite for ${inv.email}`}
+                                  onClick={() => handleDeleteInvite(inv)}
+                                  disabled={removingInvite === inv.id}
+                                >
+                                  <Trash2 size={15} />
+                                </IconButton>
+                              </Tooltip>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                )}
               </Paper>
+            )}
+              </FadeInContent>
             )}
           </div>
         </Box>

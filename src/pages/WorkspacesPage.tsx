@@ -30,6 +30,7 @@ import {
 } from '@mui/material';
 import { LayoutGrid, Plus, Trash2, ArrowRight, Check, X, Pencil } from 'lucide-react';
 import PageLoadingState from '@/components/PageLoadingState';
+import FadeInContent from '@/components/FadeInContent';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 
@@ -148,7 +149,8 @@ export default function WorkspacesPage() {
   }
 
   return (
-    <div>
+    <FadeInContent>
+      <div>
       <div className="mb-6 flex items-start justify-between">
         <div>
           <Typography variant="h4" component="h1">Workspaces</Typography>
@@ -383,6 +385,7 @@ export default function WorkspacesPage() {
           />
         </DialogActions>
       </Dialog>
-    </div>
+      </div>
+    </FadeInContent>
   );
 }
