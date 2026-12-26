@@ -724,6 +724,8 @@ export interface SharingInfo {
   file_name: string;
   shared_for: string;
   sharing_token: string;
+  sharing_link: string;
+  embed_link?: string;
   expires_at: string;
   pinned_version_id?: string;
   pinned_version_number?: number;
@@ -749,6 +751,8 @@ export interface SharedFile {
   shared_by?: string;
   shared_for?: string;
   sharing_token: string;
+  sharing_link?: string;
+  embed_link?: string;
   created_at: string;
   expires_at: string;
   seen: boolean;
@@ -777,6 +781,7 @@ export interface QuickShareResponse {
   sharing_token: string;
   expires_at: string;
   sharing_link: string;
+  embed_link?: string;
   pinned_version_id?: string;
   pinned_version_number?: number;
 }
@@ -805,6 +810,7 @@ export function quickShare(
 
 export interface ShareInfoResponse {
   file_name: string;
+  file_type?: string;
   expires_at: string;
   password_protected: boolean;
 }
@@ -1412,6 +1418,7 @@ export interface WorkspaceShare {
   recipient_email?: string;
   sharing_token: string;
   sharing_link: string;
+  embed_link?: string;
   target: 'current' | 'pinned';
   pinned_version_id?: string;
   pinned_version_number?: number;
@@ -1457,6 +1464,7 @@ export function revokeWorkspaceShare(workspaceId: string, shareId: string): Prom
 
 export interface WorkspaceShareInfo {
   file_name: string;
+  file_type?: string;
   expires_at: string;
   password_protected: boolean;
   target: 'current' | 'pinned';

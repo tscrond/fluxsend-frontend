@@ -32,6 +32,7 @@ function share(overrides: Partial<WorkspaceShare> = {}): WorkspaceShare {
     created_by_email: 'owner@example.com',
     sharing_token: 'token',
     sharing_link: 'https://files.example/workspace-share/token',
+    embed_link: 'https://files.example/embed/token',
     target: 'current',
     expires_at: '2026-12-26T10:00:00Z',
     password_protected: false,
@@ -79,5 +80,7 @@ describe('WorkspaceSharesPanel mobile layout', () => {
     expect(screen.getByText('Password protected')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Revoke share for report.pdf' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Revoke share for plan.pdf' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copy embed link for report.pdf' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Copy embed link for plan.pdf' })).toBeNull();
   });
 });

@@ -6,10 +6,12 @@ import { usePersonalFileVersions } from '@/hooks/usePersonalFileVersions';
 import ShareVersionField from '@/components/ShareVersionField';
 import AnimatedIconSwap from '@/components/AnimatedIconSwap';
 import AnimatedButtonContent from '@/components/AnimatedButtonContent';
+import CopyEmbedLinkButton from '@/components/CopyEmbedLinkButton';
+import { resolveEmbedLink } from '@/lib/shareLinks';
 import { resolveShareVersionTarget } from '@/lib/shareVersions';
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, Button, IconButton,
-  MenuItem, FormControlLabel, Checkbox, Typography, CircularProgress, InputAdornment, Stack,
+  MenuItem, FormControlLabel, Checkbox, Typography, CircularProgress, InputAdornment, Stack, Box,
 } from '@mui/material';
 import { X, Send, Copy, Check, Eye, EyeOff } from 'lucide-react';
 
@@ -21,6 +23,7 @@ interface ShareFile {
 interface ShareLink {
   fileName: string;
   url: string;
+  embedUrl: string;
   copied: boolean;
 }
 
@@ -83,6 +86,7 @@ export default function ShareModal({ files, onClose }: Props) {
           res.sharing_info.map((info, i) => ({
             fileName: info.file_name ?? files[i]?.name ?? '',
             url: `${window.location.origin}/share/${info.sharing_token}`,
+            embedUrl: resolveEmbedLink(info.embed_link, info.sharing_token),
             copied: false,
           })),
         );
@@ -190,9 +194,22 @@ export default function ShareModal({ files, onClose }: Props) {
                     }}
                     onClick={(e) => (e.target as HTMLInputElement).select?.()}
                   />
+                  <Box sx={{ mt: 1 }}>
+                    <CopyEmbedLinkButton
+                      url={link.embedUrl}
+                      label="Copy embed link"
+                      ariaLabel={`Copy embed link for ${(link.fileName || '').split('/').pop() || link.fileName}`}
+                      size="small"
+                      variant="outlined"
+                      fullWidth
+                    />
+                  </Box>
                 </div>
               ))}
             </Stack>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
+              Embed links open the content inline in chats and browsers.
+            </Typography>
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2 }}>
             <Button onClick={onClose}>Close</Button>

@@ -20,7 +20,9 @@ import RefreshButton from '@/components/RefreshButton';
 import LoadingTransition from '@/components/LoadingTransition';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
+import CopyEmbedLinkButton from '@/components/CopyEmbedLinkButton';
 import { useToast } from '@/hooks/useToast';
+import { resolveEmbedLink } from '@/lib/shareLinks';
 import { formatDateFull } from '@/lib/utils';
 
 interface Props {
@@ -150,25 +152,37 @@ export default function WorkspaceSharesPanel({ workspaceId }: Props) {
                 </Box>
               </Box>
 
-              <Box sx={{ mt: 1.5, display: 'flex', '& > button': { width: '100%' } }}>
-                <HoldToConfirmButton
-                  size="small"
-                  idleVariant="outlined"
-                  idleIcon={<Trash2 size={14} />}
-                  label="Revoke"
-                  holdingLabel="Hold to revoke"
-                  confirmingLabel="Revoking…"
-                  busy={revoking === share.id}
-                  ariaLabel={`Revoke share for ${share.file_name}`}
-                  onConfirm={() => void handleRevoke(share)}
-                />
-              </Box>
+              <Stack spacing={1} sx={{ mt: 1.5 }}>
+                {!share.recipient_email && (
+                  <CopyEmbedLinkButton
+                    url={resolveEmbedLink(share.embed_link, share.sharing_token)}
+                    label="Copy embed link"
+                    ariaLabel={`Copy embed link for ${share.file_name}`}
+                    size="small"
+                    variant="outlined"
+                    fullWidth
+                  />
+                )}
+                <Box sx={{ display: 'flex', '& > button': { width: '100%' } }}>
+                  <HoldToConfirmButton
+                    size="small"
+                    idleVariant="outlined"
+                    idleIcon={<Trash2 size={14} />}
+                    label="Revoke"
+                    holdingLabel="Hold to revoke"
+                    confirmingLabel="Revoking…"
+                    busy={revoking === share.id}
+                    ariaLabel={`Revoke share for ${share.file_name}`}
+                    onConfirm={() => void handleRevoke(share)}
+                  />
+                </Box>
+              </Stack>
             </Paper>
           ))}
         </Stack>
       ) : (
         <TableContainer component={Paper} variant="outlined">
-          <Table size="small" sx={{ minWidth: 820 }}>
+          <Table size="small" sx={{ minWidth: 980 }}>
             <TableHead>
               <TableRow>
                 <TableCell>File</TableCell>
@@ -206,6 +220,16 @@ export default function WorkspaceSharesPanel({ workspaceId }: Props) {
                     {formatDateFull(share.expires_at)}
                   </TableCell>
                   <TableCell align="right">
+                    <Stack direction="row" spacing={1} justifyContent="flex-end" alignItems="center" flexWrap="wrap" useFlexGap>
+                      {!share.recipient_email && (
+                        <CopyEmbedLinkButton
+                          url={resolveEmbedLink(share.embed_link, share.sharing_token)}
+                          label="Copy embed link"
+                          ariaLabel={`Copy embed link for ${share.file_name}`}
+                          size="small"
+                          variant="outlined"
+                        />
+                      )}
                       <HoldToConfirmButton
                         size="small"
                         idleVariant="outlined"
@@ -213,10 +237,11 @@ export default function WorkspaceSharesPanel({ workspaceId }: Props) {
                         label="Revoke"
                         holdingLabel="Hold to revoke"
                         confirmingLabel="Revoking…"
-                      busy={revoking === share.id}
-                      ariaLabel={`Revoke share for ${share.file_name}`}
-                      onConfirm={() => void handleRevoke(share)}
-                    />
+                        busy={revoking === share.id}
+                        ariaLabel={`Revoke share for ${share.file_name}`}
+                        onConfirm={() => void handleRevoke(share)}
+                      />
+                    </Stack>
                   </TableCell>
                 </TableRow>
               ))}

@@ -44,3 +44,10 @@ test('keeps public /send/ and /share/ routes on the SPA fallback', () => {
   assert.match(nginx, /location \/share\/ \{\s*try_files \$uri \/index\.html;\s*\}/);
   assert.match(nginx, /location \/send\/ \{\s*try_files \$uri \/index\.html;\s*\}/);
 });
+
+test('proxies public embed pages to the backend', () => {
+  const match = nginx.match(/location \^~ \/embed\/ \{[\s\S]*?\n    \}/);
+  assert.ok(match, 'expected an /embed/ proxy block');
+  assert.ok(match[0].includes('proxy_pass http://$NGINX_BACKEND_HOST:$NGINX_BACKEND_PORT$request_uri;'));
+  assert.ok(match[0].includes('include /etc/nginx/conf.d/proxy-headers.conf;'));
+});
