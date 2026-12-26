@@ -40,6 +40,7 @@ import {
   BarChart2,
   KeyRound,
   History,
+  Link2,
   X,
 } from 'lucide-react';
 import GlobalDragUpload from '@/components/GlobalDragUpload';
@@ -53,6 +54,7 @@ const personalNavItems = [
   { to: '/upload', label: 'Uploads', icon: Upload },
   { to: '/shared', label: 'Shared by Me', icon: Share2 },
   { to: '/received', label: 'Received', icon: Inbox },
+  { to: '/send-me', label: 'Send-me links', icon: Link2 },
 ];
 
 const workspaceNavItems = [

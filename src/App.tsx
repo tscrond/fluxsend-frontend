@@ -20,6 +20,8 @@ import PasswordVerifyPage from '@/pages/PasswordVerifyPage';
 import PasswordResetVerifyPage from '@/pages/PasswordResetVerifyPage';
 import PasswordAttachVerifyPage from '@/pages/PasswordAttachVerifyPage';
 import SharePage from '@/pages/SharePage';
+import SendMePage from '@/pages/SendMePage';
+import SendMeLinksPage from '@/pages/SendMeLinksPage';
 import WorkspacesPage from '@/pages/WorkspacesPage';
 import WorkspaceCreatePage from '@/pages/WorkspaceCreatePage';
 import WorkspaceDetailPage from '@/pages/WorkspaceDetailPage';
@@ -67,6 +69,10 @@ const router = createBrowserRouter([
     element: <SharePage workspaceShare />,
   },
   {
+    path: '/send/:token',
+    element: <SendMePage />,
+  },
+  {
     element: <ProtectedRoute />,
     children: [
       {
@@ -76,6 +82,7 @@ const router = createBrowserRouter([
           { path: 'upload', element: <UploadPage /> },
           { path: 'shared', element: <SharedPage /> },
           { path: 'received', element: <ReceivedPage /> },
+          { path: 'send-me', element: <SendMeLinksPage /> },
           { path: 'settings', element: <SettingsPage /> },
           { path: 'api-keys', element: <PrivateAPIKeysPage /> },
           { path: 'workspaces', element: <WorkspacesPage /> },

@@ -407,6 +407,14 @@ function buildMultipartUploadInitBody(file: File, folder?: string): Record<strin
   };
 }
 
+function buildSendMeUploadInitBody(file: File): Record<string, unknown> {
+  return {
+    filename: file.name,
+    size: file.size,
+    content_type: file.type || 'application/octet-stream',
+  };
+}
+
 async function abortMultipartUpload(uploadId: string, paths: MultipartUploadPaths): Promise<void> {
   try {
     await request(paths.abortPath(uploadId), { method: 'DELETE' });
@@ -417,9 +425,9 @@ async function abortMultipartUpload(uploadId: string, paths: MultipartUploadPath
 
 async function uploadMultipartFile(
   file: File,
-  folder: string | undefined,
   options: UploadFileOptions,
   paths: MultipartUploadPaths,
+  initBody: Record<string, unknown>,
 ): Promise<CompleteMultipartUploadResponse> {
   const signal = options.signal;
 
@@ -459,7 +467,7 @@ async function uploadMultipartFile(
     const initResponse = await request<CreateMultipartUploadResponse>(paths.initPath, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(buildMultipartUploadInitBody(file, folder)),
+      body: JSON.stringify(initBody),
       signal,
     });
     uploadId = initResponse.upload_id;
@@ -585,6 +593,16 @@ function workspaceMultipartUploadPaths(workspaceId: string): MultipartUploadPath
   };
 }
 
+function sendMeMultipartUploadPaths(token: string): MultipartUploadPaths {
+  const encodedToken = encodeURIComponent(token);
+  return {
+    initPath: `/send-me/${encodedToken}/uploads`,
+    partPath: (uploadId, partNumber) => `/send-me/${encodedToken}/uploads/${encodeURIComponent(uploadId)}/parts/${partNumber}`,
+    completePath: (uploadId) => `/send-me/${encodedToken}/uploads/${encodeURIComponent(uploadId)}/complete`,
+    abortPath: (uploadId) => `/send-me/${encodedToken}/uploads/${encodeURIComponent(uploadId)}`,
+  };
+}
+
 function uploadChunkRequest<T>(
   path: string,
   body: Blob,
@@ -646,7 +664,15 @@ export async function uploadFile(
   folder?: string,
   options: UploadFileOptions = {},
 ): Promise<CompleteMultipartUploadResponse> {
-  return uploadMultipartFile(file, folder, options, privateMultipartUploadPaths);
+  return uploadMultipartFile(file, options, privateMultipartUploadPaths, buildMultipartUploadInitBody(file, folder));
+}
+
+export async function uploadSendMeFile(
+  token: string,
+  file: File,
+  options: UploadFileOptions = {},
+): Promise<CompleteMultipartUploadResponse> {
+  return uploadMultipartFile(file, options, sendMeMultipartUploadPaths(token), buildSendMeUploadInitBody(file));
 }
 
 export function deleteFile(fileName: string): Promise<{ file_deleted: string }> {
@@ -1610,7 +1636,7 @@ export function uploadWorkspaceFile(
   folder?: string,
   options: UploadFileOptions = {},
 ): Promise<CompleteMultipartUploadResponse> {
-  return uploadMultipartFile(file, folder, options, workspaceMultipartUploadPaths(workspaceId));
+  return uploadMultipartFile(file, options, workspaceMultipartUploadPaths(workspaceId), buildMultipartUploadInitBody(file, folder));
 }
 
 export function mkdirWorkspace(workspaceId: string, folderName: string, parentPath: string): Promise<WorkspaceFolderResult> {
@@ -1651,4 +1677,122 @@ export function moveWorkspaceFolder(workspaceId: string, source: string, destina
 
 export function getWorkspaceFileDownloadUrl(workspaceId: string, fileId: string, mode: 'inline' | 'download' = 'download'): string {
   return `${API_BASE}/workspaces/${encodeURIComponent(workspaceId)}/files/download?file_id=${encodeURIComponent(fileId)}&mode=${mode}`;
+}
+
+// ─── Send-Me Links ─────────────────────────────────────────────────────────
+
+export interface SendMeLink {
+  id: string;
+  workspace_id?: string | null;
+  scope: 'personal' | 'workspace';
+  created_by: string;
+  created_by_email: string;
+  destination_folder: string;
+  sharing_token: string;
+  sharing_link: string;
+  status: 'active' | 'expired' | 'revoked';
+  expires_at?: string | null;
+  revoked_at?: string | null;
+  created_at: string;
+  upload_count: number;
+  last_uploaded_at?: string | null;
+}
+
+export interface SendMeLinkUpload {
+  id: string;
+  link_id: string;
+  file_name: string;
+  size: number;
+  uploaded_at: string;
+  workspace_file_id?: string;
+  file_version_id?: string;
+  personal_file_id?: number;
+}
+
+export interface SendMeLinkPublicInfo {
+  status: 'active' | 'expired' | 'revoked';
+  scope: 'personal' | 'workspace';
+  destination_folder: string;
+  workspace_name: string;
+  expires_at?: string | null;
+  max_file_size_bytes: number;
+}
+
+export interface SendMeLinkCreateRequest {
+  destination_folder?: string;
+  duration?: string;
+}
+
+function buildSendMeLinkCreatePayload(input: SendMeLinkCreateRequest): SendMeLinkCreateRequest {
+  const payload: SendMeLinkCreateRequest = {};
+  const destinationFolder = input.destination_folder?.trim();
+  if (destinationFolder) payload.destination_folder = destinationFolder;
+  const duration = input.duration?.trim();
+  if (duration) payload.duration = duration;
+  return payload;
+}
+
+export function createSendMeLink(
+  workspaceId: string,
+  input: SendMeLinkCreateRequest,
+): Promise<SendMeLink> {
+  return request<SendMeLink>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/send-me-links`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(buildSendMeLinkCreatePayload(input)),
+    },
+  );
+}
+
+export function listSendMeLinks(workspaceId: string): Promise<SendMeLink[]> {
+  return request<SendMeLink[]>(`/workspaces/${encodeURIComponent(workspaceId)}/send-me-links`);
+}
+
+export function revokeSendMeLink(workspaceId: string, linkId: string): Promise<SendMeLink> {
+  return request<SendMeLink>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/send-me-links/${encodeURIComponent(linkId)}/revoke`,
+    { method: 'POST' },
+  );
+}
+
+export function listSendMeLinkUploads(workspaceId: string, linkId: string): Promise<SendMeLinkUpload[]> {
+  return request<SendMeLinkUpload[]>(
+    `/workspaces/${encodeURIComponent(workspaceId)}/send-me-links/${encodeURIComponent(linkId)}/uploads`,
+  );
+}
+
+export function createPersonalSendMeLink(
+  input: SendMeLinkCreateRequest,
+): Promise<SendMeLink> {
+  return request<SendMeLink>(
+    '/send-me-links',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(buildSendMeLinkCreatePayload(input)),
+    },
+  );
+}
+
+export function listPersonalSendMeLinks(): Promise<SendMeLink[]> {
+  return request<SendMeLink[]>('/send-me-links');
+}
+
+export function revokePersonalSendMeLink(linkId: string): Promise<SendMeLink> {
+  return request<SendMeLink>(
+    `/send-me-links/${encodeURIComponent(linkId)}/revoke`,
+    { method: 'POST' },
+  );
+}
+
+export function listPersonalSendMeLinkUploads(linkId: string): Promise<SendMeLinkUpload[]> {
+  return request<SendMeLinkUpload[]>(
+    `/send-me-links/${encodeURIComponent(linkId)}/uploads`,
+  );
+}
+
+export function getSendMeLinkInfo(token: string): Promise<SendMeLinkPublicInfo> {
+  return request<SendMeLinkPublicInfo>(`/send-me/info/${encodeURIComponent(token)}`);
 }

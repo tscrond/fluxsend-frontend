@@ -21,6 +21,7 @@ import { formatDateFull, formatBytes } from '@/lib/utils';
 import WorkspaceAPIKeysPanel from '@/components/WorkspaceAPIKeysPanel';
 import WorkspaceMemberSharePermission from '@/components/WorkspaceMemberSharePermission';
 import WorkspaceSharesPanel from '@/components/WorkspaceSharesPanel';
+import WorkspaceSendMePanel from '@/components/WorkspaceSendMePanel';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import SectionTransition from '@/components/SectionTransition';
 import {
@@ -66,7 +67,7 @@ const ROLE_COLORS: Record<string, 'default' | 'primary' | 'secondary' | 'warning
   viewer: 'default',
 };
 
-type TabValue = 'members' | 'files' | 'shares' | 'api-keys' | 'administration';
+type TabValue = 'members' | 'files' | 'shares' | 'send-me' | 'api-keys' | 'administration';
 
 export default function WorkspaceDetailPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
@@ -302,6 +303,7 @@ export default function WorkspaceDetailPage() {
         <Tab value="members" label="Members" />
         <Tab value="files" label="Files" />
         {canShare && <Tab value="shares" label="Shares" />}
+        {canShare && <Tab value="send-me" label="Send-me links" />}
         {canManageWorkspace && <Tab value="api-keys" label="API Keys" />}
         {canManageWorkspace && (
           <Tab value="administration" label="Administration" />
@@ -371,6 +373,10 @@ export default function WorkspaceDetailPage() {
 
       {tab === 'shares' && workspaceId && canShare && (
         <WorkspaceSharesPanel workspaceId={workspaceId} />
+      )}
+
+      {tab === 'send-me' && workspaceId && canShare && (
+        <WorkspaceSendMePanel workspaceId={workspaceId} />
       )}
 
       {tab === 'api-keys' && workspaceId && canManageWorkspace && (
