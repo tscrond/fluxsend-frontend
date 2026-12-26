@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Alert,
   Box,
@@ -38,6 +39,9 @@ import {
   type SendMeLinkUpload,
 } from '@/api';
 import RefreshButton from '@/components/RefreshButton';
+import AnimatedButtonContent from '@/components/AnimatedButtonContent';
+import AnimatedIconSwap from '@/components/AnimatedIconSwap';
+import FadeInContent from '@/components/FadeInContent';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 import { useToast } from '@/hooks/useToast';
@@ -142,9 +146,17 @@ function CreateSendMeLinkDialog({ scope, workspaceId, copy, onClose, onCreated }
   const [destinationFolder, setDestinationFolder] = useState('/');
   const [duration, setDuration] = useState('24h');
   const [creating, setCreating] = useState(false);
+  const [creationCompleted, setCreationCompleted] = useState(false);
+  const [showResult, setShowResult] = useState(false);
   const [created, setCreated] = useState<SendMeLink | null>(null);
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
+  const reduceMotion = useReducedMotion();
+  const resultTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (resultTimerRef.current !== null) window.clearTimeout(resultTimerRef.current);
+  }, []);
 
   const handleCreate = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -157,7 +169,11 @@ function CreateSendMeLinkDialog({ scope, workspaceId, copy, onClose, onCreated }
       const link = await createLinkForScope(scope, workspaceId, payload);
       setCreated(link);
       setCopied(false);
+      setCreationCompleted(true);
       onCreated(link);
+      resultTimerRef.current = window.setTimeout(() => {
+        setShowResult(true);
+      }, 650);
       toast('success', 'Send-me link created');
     } catch (error) {
       toast('error', requestErrorMessage(error, 'Failed to create send-me link'));
@@ -185,87 +201,115 @@ function CreateSendMeLinkDialog({ scope, workspaceId, copy, onClose, onCreated }
           <X size={16} />
         </IconButton>
       </DialogTitle>
-      {created ? (
-        <>
-          <DialogContent className="flex flex-col gap-3">
-            <Alert severity="success" role="status">
-              {copy.createdAlert}
-            </Alert>
-            <TextField
-              fullWidth
-              size="small"
-              label="Send-me link"
-              value={created.sharing_link}
-              slotProps={{
-                input: {
-                  readOnly: true,
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <Button size="small" onClick={() => void handleCopy()}>
-                        {copied ? <Check size={14} /> : <Copy size={14} />}
-                        <span className="ml-1">{copied ? 'Copied' : 'Copy'}</span>
-                      </Button>
-                    </InputAdornment>
-                  ),
-                },
-              }}
-            />
-            <Typography variant="body2" color="text.secondary">
-              Destination folder: {normalizeFolder(created.destination_folder)}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {created.expires_at
-                ? `Expires ${formatDateFull(created.expires_at)}`
-                : 'Never expires'}
-            </Typography>
-          </DialogContent>
-          <DialogActions sx={{ px: 3, pb: 2 }}>
-            <Button onClick={onClose}>Close</Button>
-          </DialogActions>
-        </>
-      ) : (
-        <form onSubmit={(event) => void handleCreate(event)}>
-          <DialogContent className="flex flex-col gap-4">
-            <Typography variant="body2" color="text.secondary">
-              {copy.dialogDescription}
-            </Typography>
-            <TextField
-              label="Destination folder"
-              size="small"
-              fullWidth
-              value={destinationFolder}
-              onChange={(event) => setDestinationFolder(event.target.value)}
-              helperText={copy.destinationHelper}
-              placeholder="/"
-              autoFocus
-            />
-            <TextField
-              select
-              label="Link expires in"
-              size="small"
-              fullWidth
-              value={duration}
-              onChange={(event) => setDuration(event.target.value)}
-              helperText="Choose Never for a link that does not expire."
-            >
-              {durationOptions.map((option) => (
-                <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
-              ))}
-            </TextField>
-          </DialogContent>
-          <DialogActions sx={{ px: 3, pb: 2 }}>
-            <Button onClick={onClose}>Cancel</Button>
-            <Button
-              type="submit"
-              variant="contained"
-              disabled={creating}
-              startIcon={creating ? <CircularProgress size={14} color="inherit" /> : <Plus size={14} />}
-            >
-              {creating ? 'Creating…' : copy.submitLabel}
-            </Button>
-          </DialogActions>
-        </form>
-      )}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={showResult && created ? 'result' : 'form'}
+          initial={reduceMotion ? false : { opacity: 0, y: 5 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+          transition={reduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
+          style={{ willChange: reduceMotion ? undefined : 'transform, opacity' }}
+        >
+          {showResult && created ? (
+            <>
+              <DialogContent className="flex flex-col gap-3">
+                <Alert severity="success" role="status">
+                  {copy.createdAlert}
+                </Alert>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Send-me link"
+                  value={created.sharing_link}
+                  slotProps={{
+                    input: {
+                      readOnly: true,
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <Button
+                            size="small"
+                            className={copied ? 'confirmation-pulse' : undefined}
+                            onClick={() => void handleCopy()}
+                          >
+                            <AnimatedButtonContent
+                              state={copied ? 'copied' : 'copy'}
+                              minWidth={76}
+                              icon={copied ? <Check size={14} /> : <Copy size={14} />}
+                              label={copied ? 'Copied' : 'Copy'}
+                            />
+                          </Button>
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+                <Typography variant="body2" color="text.secondary">
+                  Destination folder: {normalizeFolder(created.destination_folder)}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {created.expires_at
+                    ? `Expires ${formatDateFull(created.expires_at)}`
+                    : 'Never expires'}
+                </Typography>
+              </DialogContent>
+              <DialogActions sx={{ px: 3, pb: 2 }}>
+                <Button onClick={onClose}>Close</Button>
+              </DialogActions>
+            </>
+          ) : (
+            <form onSubmit={(event) => void handleCreate(event)}>
+              <DialogContent className="flex flex-col gap-4">
+                <Typography variant="body2" color="text.secondary">
+                  {copy.dialogDescription}
+                </Typography>
+                <TextField
+                  label="Destination folder"
+                  size="small"
+                  fullWidth
+                  value={destinationFolder}
+                  onChange={(event) => setDestinationFolder(event.target.value)}
+                  helperText={copy.destinationHelper}
+                  placeholder="/"
+                  autoFocus
+                />
+                <TextField
+                  select
+                  label="Link expires in"
+                  size="small"
+                  fullWidth
+                  value={duration}
+                  onChange={(event) => setDuration(event.target.value)}
+                  helperText="Choose Never for a link that does not expire."
+                >
+                  {durationOptions.map((option) => (
+                    <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
+                  ))}
+                </TextField>
+              </DialogContent>
+              <DialogActions sx={{ px: 3, pb: 2 }}>
+                <Button onClick={onClose}>Cancel</Button>
+                <Button
+                  type="submit"
+                  variant="contained"
+                  className={creationCompleted ? 'confirmation-pulse' : undefined}
+                  disabled={creating || creationCompleted}
+                >
+                  <AnimatedButtonContent
+                    state={creating ? 'loading' : creationCompleted ? 'completed' : 'idle'}
+                    minWidth={152}
+                    icon={creating
+                      ? <CircularProgress size={14} color="inherit" />
+                      : creationCompleted
+                        ? <Check size={14} />
+                        : <Plus size={14} />}
+                    label={creating ? 'Creating…' : creationCompleted ? 'Completed' : copy.submitLabel}
+                  />
+                </Button>
+              </DialogActions>
+            </form>
+          )}
+        </motion.div>
+      </AnimatePresence>
     </Dialog>
   );
 }
@@ -467,115 +511,125 @@ export default function SendMeLinksPanel({ scope, workspaceId, copy }: Props) {
 
       {loading ? (
         <SectionSkeleton label="Loading send-me links" variant="table" rows={4} />
-      ) : loadError ? (
-        <Alert severity="error">{loadError}</Alert>
-      ) : links.length === 0 ? (
-        <Paper variant="outlined" className="flex flex-col items-center py-16 text-center">
-          <Link2 size={44} className="text-slate-400 mb-3" />
-          <Typography variant="subtitle1" fontWeight={600}>{copy.emptyTitle}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            {copy.emptyDescription}
-          </Typography>
-        </Paper>
       ) : (
-        <TableContainer component={Paper} variant="outlined">
-          <Table size="small" sx={{ minWidth: 920 }}>
-            <TableHead>
-              <TableRow>
-                <TableCell>Destination folder</TableCell>
-                <TableCell>Created by</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Uploads</TableCell>
-                <TableCell>Expires</TableCell>
-                <TableCell align="right">Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {links.map((link) => {
-                const folder = normalizeFolder(link.destination_folder);
-                const status = statusConfig[link.status] ?? statusConfig.revoked;
-                const expiresAt = link.expires_at ? new Date(link.expires_at) : null;
-                const expired = link.status === 'expired'
-                  || Boolean(expiresAt && expiresAt.getTime() <= Date.now());
-                const historyOpen = expandedId === link.id;
-                return (
-                  <Fragment key={link.id}>
-                    <TableRow hover>
-                      <TableCell>
-                        <Typography variant="body2" fontWeight={600} sx={{ wordBreak: 'break-word' }}>
-                          {folder}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>{link.created_by_email || link.created_by}</TableCell>
-                      <TableCell>
-                        <Chip size="small" label={status.label} color={status.color} variant={link.status === 'revoked' ? 'outlined' : undefined} />
-                      </TableCell>
-                      <TableCell>{link.upload_count}</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        {expiresAt ? (
-                          <Typography variant="caption" color={expired ? 'error' : 'text.secondary'}>
-                            {formatDateFull(link.expires_at ?? '')}
-                          </Typography>
-                        ) : (
-                          <Typography variant="caption" color="text.secondary">Never</Typography>
-                        )}
-                      </TableCell>
-                      <TableCell align="right">
-                        <Stack direction="row" spacing={1} justifyContent="flex-end" alignItems="center" flexWrap="wrap" useFlexGap>
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            startIcon={copiedId === link.id ? <Check size={14} /> : <Copy size={14} />}
-                            disabled={link.status !== 'active'}
-                            onClick={() => void handleCopy(link)}
-                            aria-label={`Copy link for ${folder}`}
-                          >
-                            {copiedId === link.id ? 'Copied' : 'Copy link'}
-                          </Button>
-                          <Button
-                            size="small"
-                            variant="text"
-                            startIcon={<History size={14} />}
-                            onClick={() => void toggleUploadHistory(link)}
-                            aria-expanded={historyOpen}
-                            aria-label={`Upload history for ${folder}`}
-                          >
-                            {historyOpen ? 'Hide uploads' : 'Upload history'}
-                          </Button>
-                          <HoldToConfirmButton
-                            size="small"
-                            idleVariant="outlined"
-                            idleIcon={<Trash2 size={14} />}
-                            label="Revoke"
-                            holdingLabel="Hold to revoke"
-                            confirmingLabel="Revoking…"
-                            busy={revoking === link.id}
-                            disabled={link.status === 'revoked'}
-                            ariaLabel={`Revoke send-me link for ${folder}`}
-                            onConfirm={() => void handleRevoke(link)}
-                          />
-                        </Stack>
-                      </TableCell>
-                    </TableRow>
-                    {historyOpen && (
-                      <TableRow>
-                        <TableCell colSpan={6} sx={{ py: 1.5, bgcolor: 'action.hover' }}>
-                          <Box className="flex items-center gap-1.5 mb-1.5">
-                            <Clock size={14} />
-                            <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                              Upload history
+        <FadeInContent>
+          {loadError ? (
+            <Alert severity="error">{loadError}</Alert>
+          ) : links.length === 0 ? (
+            <Paper variant="outlined" className="flex flex-col items-center py-16 text-center">
+              <Link2 size={44} className="text-slate-400 mb-3" />
+              <Typography variant="subtitle1" fontWeight={600}>{copy.emptyTitle}</Typography>
+              <Typography variant="body2" color="text.secondary">
+                {copy.emptyDescription}
+              </Typography>
+            </Paper>
+          ) : (
+            <TableContainer component={Paper} variant="outlined">
+              <Table size="small" sx={{ minWidth: 920 }}>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Destination folder</TableCell>
+                    <TableCell>Created by</TableCell>
+                    <TableCell>Status</TableCell>
+                    <TableCell>Uploads</TableCell>
+                    <TableCell>Expires</TableCell>
+                    <TableCell align="right">Actions</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {links.map((link) => {
+                    const folder = normalizeFolder(link.destination_folder);
+                    const status = statusConfig[link.status] ?? statusConfig.revoked;
+                    const expiresAt = link.expires_at ? new Date(link.expires_at) : null;
+                    const expired = link.status === 'expired'
+                      || Boolean(expiresAt && expiresAt.getTime() <= Date.now());
+                    const historyOpen = expandedId === link.id;
+                    return (
+                      <Fragment key={link.id}>
+                        <TableRow hover>
+                          <TableCell>
+                            <Typography variant="body2" fontWeight={600} sx={{ wordBreak: 'break-word' }}>
+                              {folder}
                             </Typography>
-                          </Box>
-                          {renderHistory(link)}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </TableContainer>
+                          </TableCell>
+                          <TableCell>{link.created_by_email || link.created_by}</TableCell>
+                          <TableCell>
+                            <Chip size="small" label={status.label} color={status.color} variant={link.status === 'revoked' ? 'outlined' : undefined} />
+                          </TableCell>
+                          <TableCell>{link.upload_count}</TableCell>
+                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                            {expiresAt ? (
+                              <Typography variant="caption" color={expired ? 'error' : 'text.secondary'}>
+                                {formatDateFull(link.expires_at ?? '')}
+                              </Typography>
+                            ) : (
+                              <Typography variant="caption" color="text.secondary">Never</Typography>
+                            )}
+                          </TableCell>
+                          <TableCell align="right">
+                            <Stack direction="row" spacing={1} justifyContent="flex-end" alignItems="center" flexWrap="wrap" useFlexGap>
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                startIcon={(
+                                  <AnimatedIconSwap state={copiedId === link.id ? 'copied' : 'copy'} size={14}>
+                                    {copiedId === link.id ? <Check size={14} /> : <Copy size={14} />}
+                                  </AnimatedIconSwap>
+                                )}
+                                disabled={link.status !== 'active'}
+                                onClick={() => void handleCopy(link)}
+                                aria-label={`Copy link for ${folder}`}
+                              >
+                                {copiedId === link.id ? 'Copied' : 'Copy link'}
+                              </Button>
+                              <Button
+                                size="small"
+                                variant="text"
+                                startIcon={<History size={14} />}
+                                onClick={() => void toggleUploadHistory(link)}
+                                aria-expanded={historyOpen}
+                                aria-label={`Upload history for ${folder}`}
+                              >
+                                {historyOpen ? 'Hide uploads' : 'Upload history'}
+                              </Button>
+                              <HoldToConfirmButton
+                                size="small"
+                                idleVariant="outlined"
+                                idleIcon={<Trash2 size={14} />}
+                                label="Revoke"
+                                holdingLabel="Hold to revoke"
+                                confirmingLabel="Revoking…"
+                                busy={revoking === link.id}
+                                disabled={link.status === 'revoked'}
+                                ariaLabel={`Revoke send-me link for ${folder}`}
+                                onConfirm={() => void handleRevoke(link)}
+                              />
+                            </Stack>
+                          </TableCell>
+                        </TableRow>
+                        {historyOpen && (
+                          <TableRow>
+                            <TableCell colSpan={6} sx={{ py: 1.5, bgcolor: 'action.hover' }}>
+                              <FadeInContent>
+                                <Box className="flex items-center gap-1.5 mb-1.5">
+                                  <Clock size={14} />
+                                  <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                                    Upload history
+                                  </Typography>
+                                </Box>
+                                {renderHistory(link)}
+                              </FadeInContent>
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </FadeInContent>
       )}
 
       {createOpen && (

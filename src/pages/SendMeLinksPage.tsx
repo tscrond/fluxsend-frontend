@@ -12,7 +12,9 @@ import {
 } from '@mui/material';
 import { listWorkspaces, type Workspace } from '@/api';
 import PersonalSendMePanel from '@/components/PersonalSendMePanel';
+import FadeInContent from '@/components/FadeInContent';
 import SectionSkeleton from '@/components/SectionSkeleton';
+import SectionTransition from '@/components/SectionTransition';
 import WorkspaceSendMePanel from '@/components/WorkspaceSendMePanel';
 import { useToast } from '@/hooks/useToast';
 
@@ -77,38 +79,44 @@ export default function SendMeLinksPage() {
 
           {loadingWorkspaces ? (
             <SectionSkeleton label="Loading workspaces" variant="panel" rows={2} />
-          ) : workspacesError ? (
-            <Alert severity="error">
-              Could not load workspaces: {workspacesError}. You can still manage private storage links above.
-            </Alert>
-          ) : workspaces.length === 0 ? (
-            <Alert severity="info">
-              No workspaces available. Create or join a workspace to manage workspace send-me links.
-            </Alert>
           ) : (
-            <Box className="flex flex-col gap-4">
-              <FormControl fullWidth size="small" sx={{ maxWidth: 420 }}>
-                <InputLabel id="send-me-workspace-select-label">Workspace</InputLabel>
-                <Select
-                  labelId="send-me-workspace-select-label"
-                  value={activeWorkspaceId}
-                  label="Workspace"
-                  onChange={(event) => setSelectedWorkspaceId(event.target.value)}
-                >
-                  {workspaces.map((workspace) => (
-                    <MenuItem key={workspace.workspace_id} value={workspace.workspace_id}>
-                      {workspace.name} ({workspace.role})
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              {selectedWorkspace && (
-                <WorkspaceSendMePanel
-                  key={selectedWorkspace.workspace_id}
-                  workspaceId={selectedWorkspace.workspace_id}
-                />
+            <FadeInContent>
+              {workspacesError ? (
+                <Alert severity="error">
+                  Could not load workspaces: {workspacesError}. You can still manage private storage links above.
+                </Alert>
+              ) : workspaces.length === 0 ? (
+                <Alert severity="info">
+                  No workspaces available. Create or join a workspace to manage workspace send-me links.
+                </Alert>
+              ) : (
+                <Box className="flex flex-col gap-4">
+                  <FormControl fullWidth size="small" sx={{ maxWidth: 420 }}>
+                    <InputLabel id="send-me-workspace-select-label">Workspace</InputLabel>
+                    <Select
+                      labelId="send-me-workspace-select-label"
+                      value={activeWorkspaceId}
+                      label="Workspace"
+                      onChange={(event) => setSelectedWorkspaceId(event.target.value)}
+                    >
+                      {workspaces.map((workspace) => (
+                        <MenuItem key={workspace.workspace_id} value={workspace.workspace_id}>
+                          {workspace.name} ({workspace.role})
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                  {selectedWorkspace && (
+                    <SectionTransition transitionKey={selectedWorkspace.workspace_id}>
+                      <WorkspaceSendMePanel
+                        key={selectedWorkspace.workspace_id}
+                        workspaceId={selectedWorkspace.workspace_id}
+                      />
+                    </SectionTransition>
+                  )}
+                </Box>
               )}
-            </Box>
+            </FadeInContent>
           )}
         </Paper>
       </Stack>
