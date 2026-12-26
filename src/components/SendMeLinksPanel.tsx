@@ -10,6 +10,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   IconButton,
   InputAdornment,
   MenuItem,
@@ -23,6 +24,8 @@ import {
   TableRow,
   TextField,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import { Check, Clock, Copy, History, Link2, Plus, Trash2, X } from 'lucide-react';
 import {
@@ -99,6 +102,15 @@ function normalizeFolder(value: string | undefined): string {
 
 function requestErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message.trim() !== '' ? error.message : fallback;
+}
+
+function getLinkPresentation(link: SendMeLink) {
+  const folder = normalizeFolder(link.destination_folder);
+  const status = statusConfig[link.status] ?? statusConfig.revoked;
+  const expiresAt = link.expires_at ? new Date(link.expires_at) : null;
+  const expired = link.status === 'expired'
+    || Boolean(expiresAt && expiresAt.getTime() <= Date.now());
+  return { folder, status, expiresAt, expired };
 }
 
 async function fetchLinks(scope: SendMeLinksScope, workspaceId?: string): Promise<SendMeLink[]> {
@@ -324,6 +336,8 @@ export default function SendMeLinksPanel({ scope, workspaceId, copy }: Props) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [historyByLink, setHistoryByLink] = useState<Record<string, HistoryState>>({});
   const { toast } = useToast();
+  const theme = useTheme();
+  const compactLayout = useMediaQuery(theme.breakpoints.down('md'));
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => () => {
@@ -443,7 +457,7 @@ export default function SendMeLinksPanel({ scope, workspaceId, copy }: Props) {
     }
   };
 
-  const renderHistory = (link: SendMeLink) => {
+  const renderHistory = (link: SendMeLink, compact: boolean) => {
     const history = historyByLink[link.id];
     if (!history || history.loading) {
       return (
@@ -461,6 +475,25 @@ export default function SendMeLinksPanel({ scope, workspaceId, copy }: Props) {
         <Typography variant="body2" color="text.secondary">
           No uploads yet
         </Typography>
+      );
+    }
+    if (compact) {
+      return (
+        <Stack
+          divider={<Divider flexItem />}
+          aria-label={`Uploads for ${normalizeFolder(link.destination_folder)}`}
+        >
+          {history.items.map((upload) => (
+            <Box key={upload.id} sx={{ py: 0.75 }}>
+              <Typography variant="body2" fontWeight={600} sx={{ wordBreak: 'break-word' }}>
+                {upload.file_name}
+              </Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }}>
+                {formatBytes(upload.size)} · {formatDateFull(upload.uploaded_at)}
+              </Typography>
+            </Box>
+          ))}
+        </Stack>
       );
     }
     return (
@@ -496,13 +529,14 @@ export default function SendMeLinksPanel({ scope, workspaceId, copy }: Props) {
             {copy.description}
           </Typography>
         </Box>
-        <Box className="flex items-center gap-1">
+        <Box className="flex items-center gap-1" sx={{ width: { xs: '100%', sm: 'auto' } }}>
           <RefreshButton label="Refresh send-me links" onClick={() => void loadLinks()} busy={loading} />
           <Button
             size="small"
             variant="contained"
             startIcon={<Plus size={15} />}
             onClick={() => setCreateOpen(true)}
+            sx={{ flex: { xs: 1, sm: 'initial' } }}
           >
             {copy.createLabel}
           </Button>
@@ -523,6 +557,115 @@ export default function SendMeLinksPanel({ scope, workspaceId, copy }: Props) {
                 {copy.emptyDescription}
               </Typography>
             </Paper>
+          ) : compactLayout ? (
+            <Stack spacing={1.5}>
+              {links.map((link) => {
+                const { folder, status, expiresAt, expired } = getLinkPresentation(link);
+                const historyOpen = expandedId === link.id;
+                return (
+                  <Paper key={link.id} variant="outlined" sx={{ p: 1.5, minWidth: 0 }}>
+                    <Box className="flex items-start justify-between gap-2">
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="caption" color="text.secondary">Destination folder</Typography>
+                        <Typography variant="subtitle1" component="div" fontWeight={700} sx={{ wordBreak: 'break-word' }}>
+                          {folder}
+                        </Typography>
+                      </Box>
+                      <Chip
+                        size="small"
+                        label={status.label}
+                        color={status.color}
+                        variant={link.status === 'revoked' ? 'outlined' : undefined}
+                        sx={{ flexShrink: 0 }}
+                      />
+                    </Box>
+
+                    <Box
+                      sx={{
+                        mt: 1.5,
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                        gap: 1.25,
+                      }}
+                    >
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="caption" color="text.secondary">Created by</Typography>
+                        <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>
+                          {link.created_by_email || link.created_by}
+                        </Typography>
+                      </Box>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="caption" color="text.secondary">Uploads</Typography>
+                        <Typography variant="body2">{link.upload_count}</Typography>
+                      </Box>
+                      <Box sx={{ minWidth: 0, gridColumn: '1 / -1' }}>
+                        <Typography variant="caption" color="text.secondary">Expires</Typography>
+                        <Typography variant="body2" color={expired ? 'error' : 'text.primary'}>
+                          {expiresAt ? formatDateFull(link.expires_at ?? '') : 'Never'}
+                        </Typography>
+                      </Box>
+                    </Box>
+
+                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 1.5 }}>
+                      <Button
+                        fullWidth
+                        size="small"
+                        variant="outlined"
+                        startIcon={(
+                          <AnimatedIconSwap state={copiedId === link.id ? 'copied' : 'copy'} size={14}>
+                            {copiedId === link.id ? <Check size={14} /> : <Copy size={14} />}
+                          </AnimatedIconSwap>
+                        )}
+                        disabled={link.status !== 'active'}
+                        onClick={() => void handleCopy(link)}
+                        aria-label={`Copy link for ${folder}`}
+                      >
+                        {copiedId === link.id ? 'Copied' : 'Copy link'}
+                      </Button>
+                      <Button
+                        fullWidth
+                        size="small"
+                        variant="text"
+                        startIcon={<History size={14} />}
+                        onClick={() => void toggleUploadHistory(link)}
+                        aria-expanded={historyOpen}
+                        aria-label={`Upload history for ${folder}`}
+                      >
+                        {historyOpen ? 'Hide uploads' : 'Upload history'}
+                      </Button>
+                      <Box sx={{ display: 'flex', flex: 1, '& > button': { width: '100%' } }}>
+                        <HoldToConfirmButton
+                          size="small"
+                          idleVariant="outlined"
+                          idleIcon={<Trash2 size={14} />}
+                          label="Revoke"
+                          holdingLabel="Hold to revoke"
+                          confirmingLabel="Revoking…"
+                          busy={revoking === link.id}
+                          disabled={link.status === 'revoked'}
+                          ariaLabel={`Revoke send-me link for ${folder}`}
+                          onConfirm={() => void handleRevoke(link)}
+                        />
+                      </Box>
+                    </Stack>
+
+                    {historyOpen && (
+                      <Box sx={{ mt: 1.5, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
+                        <FadeInContent>
+                          <Box className="flex items-center gap-1.5 mb-1.5">
+                            <Clock size={14} />
+                            <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                              Upload history
+                            </Typography>
+                          </Box>
+                          {renderHistory(link, true)}
+                        </FadeInContent>
+                      </Box>
+                    )}
+                  </Paper>
+                );
+              })}
+            </Stack>
           ) : (
             <TableContainer component={Paper} variant="outlined">
               <Table size="small" sx={{ minWidth: 920 }}>
@@ -538,11 +681,7 @@ export default function SendMeLinksPanel({ scope, workspaceId, copy }: Props) {
                 </TableHead>
                 <TableBody>
                   {links.map((link) => {
-                    const folder = normalizeFolder(link.destination_folder);
-                    const status = statusConfig[link.status] ?? statusConfig.revoked;
-                    const expiresAt = link.expires_at ? new Date(link.expires_at) : null;
-                    const expired = link.status === 'expired'
-                      || Boolean(expiresAt && expiresAt.getTime() <= Date.now());
+                    const { folder, status, expiresAt, expired } = getLinkPresentation(link);
                     const historyOpen = expandedId === link.id;
                     return (
                       <Fragment key={link.id}>
@@ -617,7 +756,7 @@ export default function SendMeLinksPanel({ scope, workspaceId, copy }: Props) {
                                     Upload history
                                   </Typography>
                                 </Box>
-                                {renderHistory(link)}
+                                {renderHistory(link, false)}
                               </FadeInContent>
                             </TableCell>
                           </TableRow>
