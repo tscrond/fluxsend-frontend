@@ -626,7 +626,7 @@ export default function SendMeLinksPanel({ scope, workspaceId, copy }: Props) {
                       <Button
                         fullWidth
                         size="small"
-                        variant="text"
+                        variant="outlined"
                         startIcon={<History size={14} />}
                         onClick={() => void toggleUploadHistory(link)}
                         aria-expanded={historyOpen}
@@ -724,7 +724,7 @@ export default function SendMeLinksPanel({ scope, workspaceId, copy }: Props) {
                               </Button>
                               <Button
                                 size="small"
-                                variant="text"
+                                variant="outlined"
                                 startIcon={<History size={14} />}
                                 onClick={() => void toggleUploadHistory(link)}
                                 aria-expanded={historyOpen}

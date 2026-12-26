@@ -134,7 +134,10 @@ describe('PersonalSendMePanel', () => {
     await user.click(screen.getByRole('button', { name: 'Copy link for /Inbox' }));
     expect(writeText).toHaveBeenCalledWith('https://files.example/send/token-1');
 
-    await user.click(screen.getByRole('button', { name: 'Upload history for /Inbox' }));
+    const uploadHistory = screen.getByRole('button', { name: 'Upload history for /Inbox' });
+    expect(uploadHistory.className).toContain('MuiButton-outlined');
+    expect(uploadHistory.className).not.toContain('MuiButton-text');
+    await user.click(uploadHistory);
     expect(apiMocks.listPersonalSendMeLinkUploads).toHaveBeenCalledWith('personal-link-1');
     expect(await screen.findByText('private-note.txt')).toBeTruthy();
     expect(screen.getByText('1 KB')).toBeTruthy();

@@ -82,7 +82,10 @@ describe('Send-me links mobile layout', () => {
     expect(screen.getByRole('button', { name: 'Upload history for /Inbox' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Revoke send-me link for /Inbox' })).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'Upload history for /Inbox' }));
+    const uploadHistory = screen.getByRole('button', { name: 'Upload history for /Inbox' });
+    expect(uploadHistory.className).toContain('MuiButton-outlined');
+    expect(uploadHistory.className).not.toContain('MuiButton-text');
+    await user.click(uploadHistory);
     expect(await screen.findByText('private-note.txt')).toBeTruthy();
     expect(screen.getByText(/1 KB/)).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
