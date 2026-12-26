@@ -10,6 +10,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   IconButton,
   InputAdornment,
   MenuItem,
@@ -478,18 +479,12 @@ export default function SendMeLinksPanel({ scope, workspaceId, copy }: Props) {
     }
     if (compact) {
       return (
-        <Stack spacing={1} aria-label={`Uploads for ${normalizeFolder(link.destination_folder)}`}>
+        <Stack
+          divider={<Divider flexItem />}
+          aria-label={`Uploads for ${normalizeFolder(link.destination_folder)}`}
+        >
           {history.items.map((upload) => (
-            <Box
-              key={upload.id}
-              sx={{
-                p: 1.25,
-                border: 1,
-                borderColor: 'divider',
-                borderRadius: 1,
-                bgcolor: 'background.paper',
-              }}
-            >
+            <Box key={upload.id} sx={{ py: 0.75 }}>
               <Typography variant="body2" fontWeight={600} sx={{ wordBreak: 'break-word' }}>
                 {upload.file_name}
               </Typography>
@@ -563,12 +558,12 @@ export default function SendMeLinksPanel({ scope, workspaceId, copy }: Props) {
               </Typography>
             </Paper>
           ) : compactLayout ? (
-            <Stack component={Paper} variant="outlined" spacing={1.5} sx={{ p: 1.5 }}>
+            <Stack spacing={1.5}>
               {links.map((link) => {
                 const { folder, status, expiresAt, expired } = getLinkPresentation(link);
                 const historyOpen = expandedId === link.id;
                 return (
-                  <Paper key={link.id} variant="outlined" sx={{ p: 1.5, borderRadius: 2, minWidth: 0 }}>
+                  <Paper key={link.id} variant="outlined" sx={{ p: 1.5, minWidth: 0 }}>
                     <Box className="flex items-start justify-between gap-2">
                       <Box sx={{ minWidth: 0 }}>
                         <Typography variant="caption" color="text.secondary">Destination folder</Typography>

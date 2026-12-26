@@ -5,7 +5,6 @@ import {
   FormControl,
   InputLabel,
   MenuItem,
-  Paper,
   Select,
   Stack,
   Typography,
@@ -65,11 +64,11 @@ export default function SendMeLinksPage() {
       </div>
 
       <Stack spacing={{ xs: 2.5, sm: 4 }}>
-        <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5, md: 3 } }}>
+        <Box component="section">
           <PersonalSendMePanel />
-        </Paper>
+        </Box>
 
-        <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2.5, md: 3 } }}>
+        <Box component="section">
           <Box className="mb-4">
             <Typography variant="h6" component="h2" fontWeight={700}>Workspace</Typography>
             <Typography variant="body2" color="text.secondary">
@@ -118,7 +117,7 @@ export default function SendMeLinksPage() {
               )}
             </FadeInContent>
           )}
-        </Paper>
+        </Box>
       </Stack>
     </div>
   );
