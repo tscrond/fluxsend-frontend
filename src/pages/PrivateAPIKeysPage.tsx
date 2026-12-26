@@ -18,6 +18,7 @@ import WorkspaceAPIKeysPanel from '@/components/WorkspaceAPIKeysPanel';
 import PrivateAPIKeysPanel from '@/components/PrivateAPIKeysPanel';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import SectionTransition from '@/components/SectionTransition';
+import LoadingTransition from '@/components/LoadingTransition';
 import { useToast } from '@/hooks/useToast';
 
 type APIKeyMode = 'personal' | 'workspace';
@@ -124,34 +125,37 @@ export default function PrivateAPIKeysPage() {
               Select workspace
             </Typography>
 
-            {loadingWorkspaces ? (
-              <SectionSkeleton label="Loading workspaces" variant="panel" rows={2} />
-            ) : manageableWorkspaces.length === 0 ? (
-              <Alert severity="info">
-                You can manage workspace API keys only in workspaces where your role is owner or admin.
-              </Alert>
-            ) : (
-              <Box className="flex flex-col gap-2">
-                <FormControl fullWidth size="small">
-                  <InputLabel id="workspace-api-keys-select-label">Workspace</InputLabel>
-                  <Select
-                    labelId="workspace-api-keys-select-label"
-                    value={selectedWorkspaceId}
-                    label="Workspace"
-                    onChange={(event) => setSelectedWorkspaceId(event.target.value)}
-                  >
-                    {manageableWorkspaces.map((workspace) => (
-                      <MenuItem key={workspace.workspace_id} value={workspace.workspace_id}>
-                        {workspace.name} ({workspace.role})
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                <Typography variant="caption" color="text.secondary">
-                  Only workspaces where you are an owner or admin are available here. Workspace-level management inside each workspace remains unchanged.
-                </Typography>
-              </Box>
-            )}
+            <LoadingTransition
+              loading={loadingWorkspaces}
+              fallback={<SectionSkeleton label="Loading workspaces" variant="panel" rows={2} />}
+            >
+              {manageableWorkspaces.length === 0 ? (
+                <Alert severity="info">
+                  You can manage workspace API keys only in workspaces where your role is owner or admin.
+                </Alert>
+              ) : (
+                <Box className="flex flex-col gap-2">
+                  <FormControl fullWidth size="small">
+                    <InputLabel id="workspace-api-keys-select-label">Workspace</InputLabel>
+                    <Select
+                      labelId="workspace-api-keys-select-label"
+                      value={selectedWorkspaceId}
+                      label="Workspace"
+                      onChange={(event) => setSelectedWorkspaceId(event.target.value)}
+                    >
+                      {manageableWorkspaces.map((workspace) => (
+                        <MenuItem key={workspace.workspace_id} value={workspace.workspace_id}>
+                          {workspace.name} ({workspace.role})
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                  <Typography variant="caption" color="text.secondary">
+                    Only workspaces where you are an owner or admin are available here. Workspace-level management inside each workspace remains unchanged.
+                  </Typography>
+                </Box>
+              )}
+            </LoadingTransition>
           </Paper>
 
           {selectedWorkspace && <WorkspaceAPIKeysPanel workspaceId={selectedWorkspace.workspace_id} />}

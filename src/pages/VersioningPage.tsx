@@ -56,6 +56,7 @@ import {
 } from '@/api';
 import FadeInContent from '@/components/FadeInContent';
 import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
+import LoadingTransition from '@/components/LoadingTransition';
 import RefreshButton from '@/components/RefreshButton';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import VersionActivityPanel from '@/components/VersionActivityPanel';
@@ -464,26 +465,31 @@ export default function VersioningPage() {
                   >
                     {workspacesError}
                   </Alert>
-                ) : workspacesLoading ? (
-                  <SectionSkeleton label="Loading workspaces" variant="panel" rows={1} showHeading={false} />
-                ) : workspaces.length === 0 ? (
-                  <Alert severity="info">No workspaces are available yet.</Alert>
                 ) : (
-                  <FormControl fullWidth size="small">
-                    <InputLabel id="versioning-workspace-label">Workspace</InputLabel>
-                    <Select
-                      labelId="versioning-workspace-label"
-                      value={activeWorkspaceId}
-                      label="Workspace"
-                      onChange={(event) => selectWorkspace(event.target.value)}
-                    >
-                      {workspaces.map((workspace) => (
-                        <MenuItem key={workspace.workspace_id} value={workspace.workspace_id}>
-                          {workspace.name} · {workspace.role}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
+                  <LoadingTransition
+                    loading={workspacesLoading}
+                    fallback={<SectionSkeleton label="Loading workspaces" variant="panel" rows={1} showHeading={false} />}
+                  >
+                    {workspaces.length === 0 ? (
+                      <Alert severity="info">No workspaces are available yet.</Alert>
+                    ) : (
+                      <FormControl fullWidth size="small">
+                        <InputLabel id="versioning-workspace-label">Workspace</InputLabel>
+                        <Select
+                          labelId="versioning-workspace-label"
+                          value={activeWorkspaceId}
+                          label="Workspace"
+                          onChange={(event) => selectWorkspace(event.target.value)}
+                        >
+                          {workspaces.map((workspace) => (
+                            <MenuItem key={workspace.workspace_id} value={workspace.workspace_id}>
+                              {workspace.name} · {workspace.role}
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                    )}
+                  </LoadingTransition>
                 )}
               </Box>
             )}
@@ -560,63 +566,68 @@ export default function VersioningPage() {
                 >
                   {treeError}
                 </Alert>
-              ) : selectorLoading ? (
-                <SectionSkeleton label="Loading files" variant="panel" rows={5} showHeading={false} />
-              ) : filteredFolders.length === 0 && filteredFiles.length === 0 ? (
-                <Box sx={{ px: 2, py: 5, textAlign: 'center' }}>
-                  {search ? <FileQuestion size={28} /> : <FolderOpen size={28} />}
-                  <Typography variant="subtitle2" sx={{ mt: 1 }}>
-                    {search ? 'No matching files' : 'This folder is empty'}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                    {search ? 'Try a different file name.' : 'Choose another folder or location.'}
-                  </Typography>
-                </Box>
               ) : (
-                <List disablePadding aria-label={`Files in ${selectedPath}`}>
-                  {filteredFolders.map((folder) => (
-                    <ListItem key={`folder-${folder}`} disablePadding>
-                      <ListItemButton
-                        onClick={() => navigateToFolder(childPath(scope, folderPath, folder))}
-                        sx={{ minHeight: 48, borderRadius: 1.5 }}
-                      >
-                        <ListItemIcon sx={{ minWidth: 34 }}>
-                          <Folder size={18} />
-                        </ListItemIcon>
-                        <ListItemText
-                          primary={folder}
-                          slotProps={{ primary: { noWrap: true, sx: { fontWeight: 600 } } }}
-                        />
-                        <ChevronRight size={16} aria-hidden="true" />
-                      </ListItemButton>
-                    </ListItem>
-                  ))}
-                  {filteredFiles.map((file) => {
-                    const selected = file.id === requestedFileId;
-                    return (
-                      <ListItem key={file.id} disablePadding>
-                        <ListItemButton
-                          selected={selected}
-                          aria-pressed={selected}
-                          onClick={() => selectFile(file.id)}
-                          sx={{ minHeight: 56, borderRadius: 1.5 }}
-                        >
-                          <ListItemIcon sx={{ minWidth: 34, color: selected ? 'primary.main' : 'text.secondary' }}>
-                            {getFileIcon(file.file_type)}
-                          </ListItemIcon>
-                          <ListItemText
-                            primary={file.name}
-                            secondary={formatBytes(file.size)}
-                            slotProps={{
-                              primary: { noWrap: true, sx: { fontWeight: 600 } },
-                              secondary: { noWrap: true },
-                            }}
-                          />
-                        </ListItemButton>
-                      </ListItem>
-                    );
-                  })}
-                </List>
+                <LoadingTransition
+                  loading={selectorLoading}
+                  fallback={<SectionSkeleton label="Loading files" variant="panel" rows={5} showHeading={false} />}
+                >
+                  {filteredFolders.length === 0 && filteredFiles.length === 0 ? (
+                    <Box sx={{ px: 2, py: 5, textAlign: 'center' }}>
+                      {search ? <FileQuestion size={28} /> : <FolderOpen size={28} />}
+                      <Typography variant="subtitle2" sx={{ mt: 1 }}>
+                        {search ? 'No matching files' : 'This folder is empty'}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                        {search ? 'Try a different file name.' : 'Choose another folder or location.'}
+                      </Typography>
+                    </Box>
+                  ) : (
+                    <List disablePadding aria-label={`Files in ${selectedPath}`}>
+                      {filteredFolders.map((folder) => (
+                        <ListItem key={`folder-${folder}`} disablePadding>
+                          <ListItemButton
+                            onClick={() => navigateToFolder(childPath(scope, folderPath, folder))}
+                            sx={{ minHeight: 48, borderRadius: 1.5 }}
+                          >
+                            <ListItemIcon sx={{ minWidth: 34 }}>
+                              <Folder size={18} />
+                            </ListItemIcon>
+                            <ListItemText
+                              primary={folder}
+                              slotProps={{ primary: { noWrap: true, sx: { fontWeight: 600 } } }}
+                            />
+                            <ChevronRight size={16} aria-hidden="true" />
+                          </ListItemButton>
+                        </ListItem>
+                      ))}
+                      {filteredFiles.map((file) => {
+                        const selected = file.id === requestedFileId;
+                        return (
+                          <ListItem key={file.id} disablePadding>
+                            <ListItemButton
+                              selected={selected}
+                              aria-pressed={selected}
+                              onClick={() => selectFile(file.id)}
+                              sx={{ minHeight: 56, borderRadius: 1.5 }}
+                            >
+                              <ListItemIcon sx={{ minWidth: 34, color: selected ? 'primary.main' : 'text.secondary' }}>
+                                {getFileIcon(file.file_type)}
+                              </ListItemIcon>
+                              <ListItemText
+                                primary={file.name}
+                                secondary={formatBytes(file.size)}
+                                slotProps={{
+                                  primary: { noWrap: true, sx: { fontWeight: 600 } },
+                                  secondary: { noWrap: true },
+                                }}
+                              />
+                            </ListItemButton>
+                          </ListItem>
+                        );
+                      })}
+                    </List>
+                  )}
+                </LoadingTransition>
               )}
             </Box>
               </>

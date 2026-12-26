@@ -14,6 +14,7 @@ import {
   MIN_VERSION_RETENTION_SECONDS,
   type FileVersionRetention,
 } from '@/api';
+import LoadingTransition from '@/components/LoadingTransition';
 import SectionSkeleton from '@/components/SectionSkeleton';
 
 type RetentionUnit = 'days' | 'hours' | 'minutes' | 'seconds';
@@ -248,11 +249,15 @@ export default function VersionRetentionPanel({
         </div>
       </Box>
 
-      {loading ? (
-        <Box sx={{ py: 3 }}>
-          <SectionSkeleton label="Loading retention policy…" variant="panel" rows={3} showHeading={false} />
-        </Box>
-      ) : loadError ? (
+      <LoadingTransition
+        loading={loading}
+        fallback={(
+          <Box sx={{ py: 3 }}>
+            <SectionSkeleton label="Loading retention policy…" variant="panel" rows={3} showHeading={false} />
+          </Box>
+        )}
+      >
+        {loadError ? (
         <Alert
           severity="error"
           sx={{ mt: 2.5 }}
@@ -385,7 +390,8 @@ export default function VersionRetentionPanel({
             </Typography>
           )}
         </Box>
-      ) : null}
+        ) : null}
+      </LoadingTransition>
     </Paper>
   );
 }

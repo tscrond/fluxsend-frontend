@@ -16,11 +16,12 @@ import {
 } from '@/api';
 import WorkspaceFilePreviewDrawer from '@/components/WorkspaceFilePreviewDrawer';
 import PageLoadingState from '@/components/PageLoadingState';
-import FadeInContent from '@/components/FadeInContent';
+import LoadingTransition from '@/components/LoadingTransition';
 import RefreshButton from '@/components/RefreshButton';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
 import WorkspaceShareModal from '@/components/WorkspaceShareModal';
+import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 import { useUploadManager } from '@/hooks/useUploadManager';
 import { emitDataRefresh, onDataRefresh } from '@/lib/dataRefresh';
 import { useToast } from '@/hooks/useToast';
@@ -330,12 +331,13 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
     };
   })();
 
-  if (loading && !treeData) {
-    return <PageLoadingState label="Loading workspace files" />;
-  }
+  const showRefreshSkeleton = useDelayedLoading(loading && Boolean(treeData));
 
   return (
-    <FadeInContent>
+    <LoadingTransition
+      loading={loading && !treeData}
+      fallback={<PageLoadingState label="Loading workspace files" />}
+    >
       <div>
       {/* Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
@@ -430,11 +432,9 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
         })}
       </Breadcrumbs>
 
-      {loading && (
+      {showRefreshSkeleton ? (
         <SectionSkeleton label="Refreshing workspace files" variant="table" rows={4} />
-      )}
-
-      {!loading && totalItems === 0 ? (
+      ) : totalItems === 0 ? (
         <Paper variant="outlined" className="flex flex-col items-center py-16 text-center">
           <FileQuestion size={48} className="text-slate-400 mb-4" />
           <Typography variant="subtitle1" fontWeight={600}>No files yet</Typography>
@@ -442,13 +442,13 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
             <Typography variant="body2" color="text.secondary">Upload files or create a folder to get started</Typography>
           )}
         </Paper>
-      ) : !loading && filteredFolders.length === 0 && filteredFiles.length === 0 ? (
+      ) : filteredFolders.length === 0 && filteredFiles.length === 0 ? (
         <Paper variant="outlined" className="flex flex-col items-center py-16 text-center">
           <Search size={48} className="text-slate-400 mb-4" />
           <Typography variant="subtitle1" fontWeight={600}>No matches</Typography>
           <Typography variant="body2" color="text.secondary">No items match "{search}"</Typography>
         </Paper>
-      ) : !loading ? (
+      ) : (
         <TableContainer component={Paper} variant="outlined">
           <Table>
             <TableHead>
@@ -614,7 +614,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
             </TableBody>
           </Table>
         </TableContainer>
-      ) : null}
+      )}
 
       {/* Context menu — file */}
       <Menu
@@ -942,6 +942,6 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
         </Toolbar>
       )}
       </div>
-    </FadeInContent>
+    </LoadingTransition>
   );
 }

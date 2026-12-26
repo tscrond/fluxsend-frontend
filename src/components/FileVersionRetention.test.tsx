@@ -64,11 +64,12 @@ describe('VersionRetentionPanel', () => {
     }));
     renderPanel(loadRetention, vi.fn());
 
-    expect(screen.getByText('Loading retention policy…')).toBeTruthy();
+    expect(screen.queryByText('Loading retention policy…')).toBeNull();
+    expect(await screen.findByText('Loading retention policy…', {}, { timeout: 1200 })).toBeTruthy();
     await act(async () => resolveLoad(value));
 
-    const section = await screen.findByRole('region', { name: 'Version retention' });
-    expect(within(section).getByText('1 day 1 hour 1 minute 1 second')).toBeTruthy();
+    const section = screen.getByRole('region', { name: 'Version retention' });
+    expect(await within(section).findByText('1 day 1 hour 1 minute 1 second', {}, { timeout: 1200 })).toBeTruthy();
     expect(within(section).getByText(`Source: ${label}`)).toBeTruthy();
     expect(within(section).getByText(`This file currently inherits the ${label}.`)).toBeTruthy();
     expect(within(section).queryByRole('button', { name: 'Clear override' })).toBeNull();

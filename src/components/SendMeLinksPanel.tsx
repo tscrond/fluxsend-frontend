@@ -45,6 +45,7 @@ import RefreshButton from '@/components/RefreshButton';
 import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 import AnimatedIconSwap from '@/components/AnimatedIconSwap';
 import FadeInContent from '@/components/FadeInContent';
+import LoadingTransition from '@/components/LoadingTransition';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 import { useToast } from '@/hooks/useToast';
@@ -543,10 +544,10 @@ export default function SendMeLinksPanel({ scope, workspaceId, copy }: Props) {
         </Box>
       </Box>
 
-      {loading ? (
-        <SectionSkeleton label="Loading send-me links" variant="table" rows={4} />
-      ) : (
-        <FadeInContent>
+      <LoadingTransition
+        loading={loading}
+        fallback={<SectionSkeleton label="Loading send-me links" variant="table" rows={4} />}
+      >
           {loadError ? (
             <Alert severity="error">{loadError}</Alert>
           ) : links.length === 0 ? (
@@ -768,8 +769,7 @@ export default function SendMeLinksPanel({ scope, workspaceId, copy }: Props) {
               </Table>
             </TableContainer>
           )}
-        </FadeInContent>
-      )}
+      </LoadingTransition>
 
       {createOpen && (
         <CreateSendMeLinkDialog

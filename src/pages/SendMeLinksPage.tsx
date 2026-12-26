@@ -11,7 +11,7 @@ import {
 } from '@mui/material';
 import { listWorkspaces, type Workspace } from '@/api';
 import PersonalSendMePanel from '@/components/PersonalSendMePanel';
-import FadeInContent from '@/components/FadeInContent';
+import LoadingTransition from '@/components/LoadingTransition';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import SectionTransition from '@/components/SectionTransition';
 import WorkspaceSendMePanel from '@/components/WorkspaceSendMePanel';
@@ -76,10 +76,10 @@ export default function SendMeLinksPage() {
             </Typography>
           </Box>
 
-          {loadingWorkspaces ? (
-            <SectionSkeleton label="Loading workspaces" variant="panel" rows={2} />
-          ) : (
-            <FadeInContent>
+          <LoadingTransition
+            loading={loadingWorkspaces}
+            fallback={<SectionSkeleton label="Loading workspaces" variant="panel" rows={2} />}
+          >
               {workspacesError ? (
                 <Alert severity="error">
                   Could not load workspaces: {workspacesError}. You can still manage private storage links above.
@@ -115,8 +115,7 @@ export default function SendMeLinksPage() {
                   )}
                 </Box>
               )}
-            </FadeInContent>
-          )}
+          </LoadingTransition>
         </Box>
       </Stack>
     </div>

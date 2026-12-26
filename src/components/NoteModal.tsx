@@ -6,6 +6,7 @@ import {
   IconButton, Typography, CircularProgress,
 } from '@mui/material';
 import { X, Save } from 'lucide-react';
+import LoadingTransition from '@/components/LoadingTransition';
 import SectionSkeleton from '@/components/SectionSkeleton';
 
 interface Props {
@@ -53,25 +54,24 @@ export default function NoteModal({ file, onClose }: Props) {
         <IconButton size="small" aria-label="Close note" onClick={onClose} edge="end"><X size={18} /></IconButton>
       </DialogTitle>
       <DialogContent>
-        {loading ? (
-          <SectionSkeleton label="Loading note" variant="panel" rows={5} />
-        ) : (
-          <>
-            <TextField
-              multiline
-              minRows={4}
-              maxRows={8}
-              fullWidth
-              placeholder="Add a note about this file (max 500 characters)..."
-              value={content}
-              onChange={(e) => setContent(e.target.value.slice(0, 500))}
-              autoFocus
-            />
-            <Typography variant="caption" color="text.secondary" className="text-right block mt-1">
-              {content.length}/500
-            </Typography>
-          </>
-        )}
+        <LoadingTransition
+          loading={loading}
+          fallback={<SectionSkeleton label="Loading note" variant="panel" rows={5} />}
+        >
+          <TextField
+            multiline
+            minRows={4}
+            maxRows={8}
+            fullWidth
+            placeholder="Add a note about this file (max 500 characters)..."
+            value={content}
+            onChange={(e) => setContent(e.target.value.slice(0, 500))}
+            autoFocus
+          />
+          <Typography variant="caption" color="text.secondary" className="text-right block mt-1">
+            {content.length}/500
+          </Typography>
+        </LoadingTransition>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={onClose}>Cancel</Button>

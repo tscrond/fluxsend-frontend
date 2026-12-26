@@ -22,7 +22,9 @@ import {
 import { X, Eye, EyeOff, Image as ImageIcon, Music2, Video, FileText, ExternalLink, Save, Lock, Link2, Copy, Check } from 'lucide-react';
 import AnimatedIconSwap from '@/components/AnimatedIconSwap';
 import AnimatedButtonContent from '@/components/AnimatedButtonContent';
+import FadeInContent from '@/components/FadeInContent';
 import SectionSkeleton from '@/components/SectionSkeleton';
+import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 
 interface Props {
   open: boolean;
@@ -87,6 +89,8 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
   const [noteLoading, setNoteLoading] = useState(false);
   const [noteSaving, setNoteSaving] = useState(false);
   const [noteSaved, setNoteSaved] = useState(false);
+  const showPreviewSkeleton = useDelayedLoading(previewLoading);
+  const showNoteSkeleton = useDelayedLoading(noteLoading);
 
   const [quickShareDuration, setQuickShareDuration] = useState('24h');
   const [quickSharePassword, setQuickSharePassword] = useState('');
@@ -251,7 +255,13 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
 
   const renderPreview = () => {
     if (previewLoading) {
-      return <SectionSkeleton label="Loading file preview" variant="preview" />;
+      return showPreviewSkeleton
+        ? (
+          <FadeInContent>
+            <SectionSkeleton label="Loading file preview" variant="preview" />
+          </FadeInContent>
+        )
+        : <Box sx={{ minHeight: 220 }} aria-hidden="true" />;
     }
 
     if (previewError) {
@@ -546,7 +556,11 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
             </Box>
 
             {noteLoading ? (
-              <SectionSkeleton label="Loading note" variant="panel" rows={4} />
+              showNoteSkeleton && (
+                <FadeInContent>
+                  <SectionSkeleton label="Loading note" variant="panel" rows={4} />
+                </FadeInContent>
+              )
             ) : (
               <>
                 <TextField

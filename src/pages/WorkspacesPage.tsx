@@ -30,7 +30,7 @@ import {
 } from '@mui/material';
 import { LayoutGrid, Plus, Trash2, ArrowRight, Check, X, Pencil } from 'lucide-react';
 import PageLoadingState from '@/components/PageLoadingState';
-import FadeInContent from '@/components/FadeInContent';
+import LoadingTransition from '@/components/LoadingTransition';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 
@@ -144,12 +144,11 @@ export default function WorkspacesPage() {
     }
   };
 
-  if (loading) {
-    return <PageLoadingState label="Loading workspaces" variant="cards" />;
-  }
-
   return (
-    <FadeInContent>
+    <LoadingTransition
+      loading={loading}
+      fallback={<PageLoadingState label="Loading workspaces" variant="cards" />}
+    >
       <div>
       <div className="mb-6 flex items-start justify-between">
         <div>
@@ -386,6 +385,6 @@ export default function WorkspacesPage() {
         </DialogActions>
       </Dialog>
       </div>
-    </FadeInContent>
+    </LoadingTransition>
   );
 }

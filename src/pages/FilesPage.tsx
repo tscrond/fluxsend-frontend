@@ -14,9 +14,9 @@ import ShareModal from '@/components/ShareModal';
 import FilePreviewDrawer from '@/components/FilePreviewDrawer';
 import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
 import PageLoadingState from '@/components/PageLoadingState';
+import LoadingTransition from '@/components/LoadingTransition';
 import RefreshButton from '@/components/RefreshButton';
 import AnimatedButtonContent from '@/components/AnimatedButtonContent';
-import FadeInContent from '@/components/FadeInContent';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 import CurrentVersionChip from '@/components/CurrentVersionChip';
 import {
@@ -363,12 +363,11 @@ export default function FilesPage() {
     };
   })();
 
-  if (loading) {
-    return <PageLoadingState label="Loading files" />;
-  }
-
   return (
-    <FadeInContent>
+    <LoadingTransition
+      loading={loading}
+      fallback={<PageLoadingState label="Loading files" />}
+    >
       <div>
       <Box className="mb-6 flex items-start justify-between gap-3 flex-wrap">
         <div>
@@ -895,6 +894,6 @@ export default function FilesPage() {
         />
       )}
       </div>
-    </FadeInContent>
+    </LoadingTransition>
   );
 }
