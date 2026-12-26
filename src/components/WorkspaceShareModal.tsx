@@ -21,6 +21,7 @@ import {
 import { Check, Copy, Eye, EyeOff, Send, X } from 'lucide-react';
 import AnimatedIconSwap from '@/components/AnimatedIconSwap';
 import AnimatedButtonContent from '@/components/AnimatedButtonContent';
+import CopyEmbedLinkButton from '@/components/CopyEmbedLinkButton';
 import {
   createWorkspaceShare,
   getWorkspaceFileVersions,
@@ -30,6 +31,7 @@ import {
 } from '@/api';
 import ShareVersionField from '@/components/ShareVersionField';
 import { useToast } from '@/hooks/useToast';
+import { resolveEmbedLink } from '@/lib/shareLinks';
 import { resolveShareVersionTarget } from '@/lib/shareVersions';
 
 interface Props {
@@ -229,6 +231,21 @@ export default function WorkspaceShareModal({ workspaceId, file, onClose }: Prop
             <Typography variant="caption" color="text.secondary">
               Expires {new Date(result.expires_at).toLocaleString()}
             </Typography>
+            {!result.recipient_email && (
+              <>
+                <CopyEmbedLinkButton
+                  url={resolveEmbedLink(result.embed_link, result.sharing_token)}
+                  label="Copy embed link"
+                  ariaLabel="Copy embed link"
+                  size="small"
+                  variant="outlined"
+                  fullWidth
+                />
+                <Typography variant="caption" color="text.secondary">
+                  Embed link opens the file inline in chats and browsers.
+                </Typography>
+              </>
+            )}
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2 }}>
             <Button onClick={onClose}>Close</Button>

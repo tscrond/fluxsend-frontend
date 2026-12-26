@@ -21,6 +21,7 @@ export default defineConfig({
       '/folders/': { target: 'http://localhost:3000', changeOrigin: true },
       '/user/': { target: 'http://localhost:3000', changeOrigin: true },
       '/d/': { target: 'http://localhost:3000', changeOrigin: true },
+      '/embed/': { target: 'http://localhost:3000', changeOrigin: true },
       '/workspaces/': { target: 'http://localhost:3000', changeOrigin: true },
       '/workspace-shares/': { target: 'http://localhost:3000', changeOrigin: true },
       '/workspace-d/': { target: 'http://localhost:3000', changeOrigin: true },

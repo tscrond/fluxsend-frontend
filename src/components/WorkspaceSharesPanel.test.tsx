@@ -28,6 +28,7 @@ function share(overrides: Partial<WorkspaceShare> = {}): WorkspaceShare {
     created_by_email: 'owner@example.com',
     sharing_token: 'token',
     sharing_link: 'https://files.example/workspace-share/token',
+    embed_link: 'https://files.example/embed/token',
     target: 'current',
     expires_at: '2026-12-26T10:00:00Z',
     password_protected: false,
@@ -96,5 +97,31 @@ describe('WorkspaceSharesPanel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Refresh workspace shares' }));
     await waitFor(() => expect(apiMocks.listWorkspaceShares).toHaveBeenCalledTimes(2));
+  });
+
+  it('copies embed links for public shares only', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    apiMocks.listWorkspaceShares.mockResolvedValue([
+      share(),
+      share({
+        id: 'share-2',
+        file_name: 'plan.pdf',
+        recipient_email: 'member@example.com',
+        sharing_token: 'member-token',
+      }),
+    ]);
+
+    render(
+      <ToastProvider>
+        <WorkspaceSharesPanel workspaceId="workspace-1" />
+      </ToastProvider>,
+    );
+
+    const embedButton = await screen.findByRole('button', { name: 'Copy embed link for report.pdf' });
+    expect(screen.queryByRole('button', { name: 'Copy embed link for plan.pdf' })).toBeNull();
+    await user.click(embedButton);
+    expect(writeText).toHaveBeenCalledWith('https://files.example/embed/token');
   });
 });

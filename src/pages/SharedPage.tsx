@@ -7,6 +7,8 @@ import { Share2, ExternalLink, Clock, Trash2 } from 'lucide-react';
 import PageLoadingState from '@/components/PageLoadingState';
 import LoadingTransition from '@/components/LoadingTransition';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
+import CopyEmbedLinkButton from '@/components/CopyEmbedLinkButton';
+import { resolveEmbedLink } from '@/lib/shareLinks';
 
 export default function SharedPage() {
   const [files, setFiles] = useState<SharedFile[]>([]);
@@ -87,17 +89,26 @@ export default function SharedPage() {
                   <Clock size={12} />
                   <span>Expires: {formatDateFull(file.expires_at)}</span>
                 </Box>
-                <div className="flex items-center gap-2 mt-2">
+                <div className="flex flex-wrap items-center gap-2 mt-2">
                   {!expired && (
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      href={`${window.location.origin}/share/${file.sharing_token}`}
-                      target="_blank"
-                      startIcon={<ExternalLink size={14} />}
-                    >
-                      Open Link
-                    </Button>
+                    <>
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        href={`${window.location.origin}/share/${file.sharing_token}`}
+                        target="_blank"
+                        startIcon={<ExternalLink size={14} />}
+                      >
+                        Open Link
+                      </Button>
+                      <CopyEmbedLinkButton
+                        url={resolveEmbedLink(file.embed_link, file.sharing_token)}
+                        label="Copy embed link"
+                        ariaLabel={`Copy embed link for ${file.file_name}`}
+                        size="small"
+                        variant="outlined"
+                      />
+                    </>
                   )}
                   <HoldToConfirmButton
                     size="small"

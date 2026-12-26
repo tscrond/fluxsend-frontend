@@ -66,6 +66,7 @@ function share(overrides: Partial<WorkspaceShare> = {}): WorkspaceShare {
     created_by_email: 'owner@example.com',
     sharing_token: 'token-1',
     sharing_link: 'https://files.example/workspace-share/token-1',
+    embed_link: 'https://files.example/embed/token-1',
     target: 'current',
     expires_at: '2026-12-26T10:00:00Z',
     password_protected: false,
@@ -90,6 +91,10 @@ async function createButton() {
 }
 
 beforeEach(() => {
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: vi.fn().mockResolvedValue(undefined) },
+    configurable: true,
+  });
   apiMocks.getWorkspaceFileVersions.mockResolvedValue({ versions, next_cursor: undefined });
   apiMocks.createWorkspaceShare.mockResolvedValue(share());
 });
@@ -116,6 +121,10 @@ describe('WorkspaceShareModal', () => {
     expect(await screen.findByText(/Public link: anyone who receives the URL/i)).toBeTruthy();
     expect(screen.getByText('No password')).toBeTruthy();
     expect(screen.getByText('Follows current version')).toBeTruthy();
+
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+    await user.click(screen.getByRole('button', { name: 'Copy embed link' }));
+    expect(writeText).toHaveBeenCalledWith('https://files.example/embed/token-1');
   });
 
   it('sends the recipient and password for a protected member-only link', async () => {
@@ -142,6 +151,7 @@ describe('WorkspaceShareModal', () => {
     );
     expect(await screen.findByText(/Members only: member@example.com/i)).toBeTruthy();
     expect(screen.getByText('Password protected')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Copy embed link' })).toBeNull();
   });
 
   it('pins the selected retained version and explains that it will not follow uploads', async () => {

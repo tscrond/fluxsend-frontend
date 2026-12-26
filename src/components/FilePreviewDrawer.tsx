@@ -4,6 +4,8 @@ import { getNote, getPrivateDownloadToken, getPrivateDownloadUrl, quickShare, sa
 import { useToast } from '@/hooks/useToast';
 import { usePersonalFileVersions } from '@/hooks/usePersonalFileVersions';
 import ShareVersionField from '@/components/ShareVersionField';
+import CopyEmbedLinkButton from '@/components/CopyEmbedLinkButton';
+import { resolveEmbedLink } from '@/lib/shareLinks';
 import { resolveShareVersionTarget } from '@/lib/shareVersions';
 import {
   Drawer,
@@ -99,6 +101,7 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
   const [quickShareCompleted, setQuickShareCompleted] = useState(false);
   const [showQuickShareUrl, setShowQuickShareUrl] = useState(false);
   const [quickShareUrl, setQuickShareUrl] = useState<string | null>(null);
+  const [quickShareEmbedUrl, setQuickShareEmbedUrl] = useState<string | null>(null);
   const [quickShareCopied, setQuickShareCopied] = useState(false);
   const [quickShareSelectedVersionId, setQuickShareSelectedVersionId] = useState('');
   const [quickShareVersionCopy, setQuickShareVersionCopy] = useState('');
@@ -132,6 +135,7 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
       setNoteSaving(false);
       setNoteSaved(false);
       setQuickShareUrl(null);
+      setQuickShareEmbedUrl(null);
       setQuickShareCompleted(false);
       setShowQuickShareUrl(false);
       setQuickShareCopied(false);
@@ -230,6 +234,7 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
       );
       const url = `${window.location.origin}/share/${res.sharing_token}`;
       setQuickShareUrl(url);
+      setQuickShareEmbedUrl(resolveEmbedLink(res.embed_link, res.sharing_token));
       setQuickShareCompleted(true);
       quickShareResultTimerRef.current = window.setTimeout(() => setShowQuickShareUrl(true), 650);
       setQuickShareVersionCopy(versionTarget.confirmation);
@@ -454,6 +459,38 @@ export default function FilePreviewDrawer({ open, file, onClose }: Props) {
                   }}
                   onClick={(e) => (e.target as HTMLInputElement).select?.()}
                 />
+                {quickShareEmbedUrl && (
+                  <>
+                    <Typography variant="caption" color="text.secondary">
+                      Embed link opens the content inline in chats and browsers.
+                    </Typography>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      label="Embed link"
+                      value={quickShareEmbedUrl}
+                      slotProps={{
+                        input: {
+                          readOnly: true,
+                          endAdornment: (
+                            <InputAdornment position="end">
+                              <CopyEmbedLinkButton
+                                url={quickShareEmbedUrl}
+                                label="Copy embed"
+                                copiedLabel="Copied"
+                                ariaLabel="Copy embed link"
+                                variant="text"
+                                size="small"
+                                minWidth={112}
+                              />
+                            </InputAdornment>
+                          ),
+                        },
+                      }}
+                      onClick={(e) => (e.target as HTMLInputElement).select?.()}
+                    />
+                  </>
+                )}
               </Box>
             ) : (
               <Box className="flex flex-col gap-2">
