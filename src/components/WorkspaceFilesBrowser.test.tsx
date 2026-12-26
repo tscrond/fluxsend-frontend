@@ -20,13 +20,13 @@ vi.mock('@/hooks/useUploadManager', () => ({
   }),
 }));
 
-function renderBrowser(canShare: boolean) {
+function renderBrowser(canShare: boolean, role = 'viewer') {
   return render(
     <ToastProvider>
       <WorkspaceFilesBrowser
         workspaceId="workspace-1"
         workspaceName="Team"
-        role="viewer"
+        role={role}
         canShare={canShare}
       />
     </ToastProvider>,
@@ -73,5 +73,19 @@ describe('WorkspaceFilesBrowser sharing visibility', () => {
     await user.click(await screen.findByRole('button', { name: 'Actions for report.pdf' }));
 
     expect(screen.getByRole('menuitem', { name: 'Share' })).toBeTruthy();
+  });
+
+  it('lays out toolbar actions and search for a stacked mobile layout', async () => {
+    renderBrowser(false, 'editor');
+
+    expect(await screen.findByRole('button', { name: 'Upload' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'New Folder' })).toBeTruthy();
+    const search = screen.getByPlaceholderText('Search in this folder…');
+    expect(search).toBeTruthy();
+
+    const toolbar = screen.getByRole('button', { name: 'Upload' }).closest('.flex-col');
+    expect(toolbar).not.toBeNull();
+    expect(toolbar?.className).toContain('sm:flex-row');
+    expect(toolbar?.className).toContain('sm:justify-between');
   });
 });
