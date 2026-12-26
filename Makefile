@@ -16,4 +16,4 @@ static:
 
 .PHONY: deploy
 deploy:
-	cd /home/tskr/projects/fluxsend-backend/ && docker compose up -d --force-recreate --remove-orphans && cd -
+	cd $(PROJECT_ROOT)/fluxsend-backend/ && docker compose up -d --force-recreate --remove-orphans && cd -
