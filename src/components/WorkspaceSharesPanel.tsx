@@ -3,6 +3,7 @@ import {
   Box,
   Chip,
   Paper,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -10,6 +11,8 @@ import {
   TableHead,
   TableRow,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import { Share2, Trash2 } from 'lucide-react';
 import { listWorkspaceShares, revokeWorkspaceShare, type WorkspaceShare } from '@/api';
@@ -28,6 +31,8 @@ export default function WorkspaceSharesPanel({ workspaceId }: Props) {
   const [loading, setLoading] = useState(true);
   const [revoking, setRevoking] = useState<string | null>(null);
   const { toast } = useToast();
+  const theme = useTheme();
+  const compactLayout = useMediaQuery(theme.breakpoints.down('md'));
 
   const loadShares = async () => {
     setLoading(true);
@@ -92,6 +97,72 @@ export default function WorkspaceSharesPanel({ workspaceId }: Props) {
             Create a share from a file’s Actions menu.
           </Typography>
         </Paper>
+      ) : compactLayout ? (
+        <Stack spacing={1.5}>
+          {shares.map((share) => (
+            <Paper key={share.id} variant="outlined" sx={{ p: 1.5, minWidth: 0 }}>
+              <Box className="flex flex-col items-start gap-1" sx={{ minWidth: 0 }}>
+                <Box sx={{ minWidth: 0, maxWidth: '100%' }}>
+                  <Typography variant="body2" fontWeight={600} sx={{ wordBreak: 'break-word' }}>
+                    {share.file_name}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ wordBreak: 'break-word' }}>
+                    {share.path}
+                  </Typography>
+                </Box>
+                <Chip
+                  size="small"
+                  label={share.recipient_email ? `Member: ${share.recipient_email}` : 'Public link'}
+                  color={share.recipient_email ? 'secondary' : 'default'}
+                  variant="outlined"
+                  sx={{ maxWidth: '100%' }}
+                />
+              </Box>
+
+              <Box
+                sx={{
+                  mt: 1.25,
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                  gap: 1,
+                }}
+              >
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="caption" color="text.secondary">Version</Typography>
+                  <Typography variant="body2">
+                    {share.target === 'pinned'
+                      ? `Pinned · v${share.pinned_version_number}`
+                      : 'Follows current'}
+                  </Typography>
+                </Box>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="caption" color="text.secondary">Security</Typography>
+                  <Typography variant="body2">
+                    {share.password_protected ? 'Password protected' : 'No password'}
+                  </Typography>
+                </Box>
+                <Box sx={{ minWidth: 0, gridColumn: '1 / -1' }}>
+                  <Typography variant="caption" color="text.secondary">Expires</Typography>
+                  <Typography variant="body2">{formatDateFull(share.expires_at)}</Typography>
+                </Box>
+              </Box>
+
+              <Box sx={{ mt: 1.5, display: 'flex', '& > button': { width: '100%' } }}>
+                <HoldToConfirmButton
+                  size="small"
+                  idleVariant="outlined"
+                  idleIcon={<Trash2 size={14} />}
+                  label="Revoke"
+                  holdingLabel="Hold to revoke"
+                  confirmingLabel="Revoking…"
+                  busy={revoking === share.id}
+                  ariaLabel={`Revoke share for ${share.file_name}`}
+                  onConfirm={() => void handleRevoke(share)}
+                />
+              </Box>
+            </Paper>
+          ))}
+        </Stack>
       ) : (
         <TableContainer component={Paper} variant="outlined">
           <Table size="small" sx={{ minWidth: 820 }}>
