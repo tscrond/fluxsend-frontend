@@ -16,6 +16,7 @@ import {
 } from '@/api';
 import WorkspaceFilePreviewDrawer from '@/components/WorkspaceFilePreviewDrawer';
 import PageLoadingState from '@/components/PageLoadingState';
+import FadeInContent from '@/components/FadeInContent';
 import RefreshButton from '@/components/RefreshButton';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import FileVersionHistoryDialog from '@/components/FileVersionHistoryDialog';
@@ -334,7 +335,8 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
   }
 
   return (
-    <div>
+    <FadeInContent>
+      <div>
       {/* Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <Box
@@ -939,6 +941,7 @@ export default function WorkspaceFilesBrowser({ workspaceId, workspaceName, role
           </IconButton>
         </Toolbar>
       )}
-    </div>
+      </div>
+    </FadeInContent>
   );
 }

@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 describe('SectionTransition', () => {
-  it('uses the shared enter and exit motion for section changes', () => {
+  it('uses a shared opacity crossfade for section changes', () => {
     render(
       <SectionTransition transitionKey="files">
         <div>Files</div>
@@ -49,9 +49,10 @@ describe('SectionTransition', () => {
     );
 
     const wrapper = screen.getByTestId('section-transition');
-    expect(wrapper.dataset.initial).toBe('{"opacity":0,"y":8}');
-    expect(wrapper.dataset.exit).toContain('"y":-4');
-    expect(wrapper.style.willChange).toBe('transform, opacity');
+    expect(wrapper.dataset.initial).toBe('{"opacity":0}');
+    expect(wrapper.dataset.exit).toContain('"opacity":0');
+    expect(wrapper.dataset.exit).not.toContain('"y"');
+    expect(wrapper.style.willChange).toBe('opacity');
   });
 
   it('removes movement for reduced motion users', () => {

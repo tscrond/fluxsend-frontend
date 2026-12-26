@@ -5,6 +5,7 @@ import { formatBytes, formatDateFull, isExpired, getFileIcon } from '@/lib/utils
 import { Paper, Typography, Chip, Button, Box } from '@mui/material';
 import { Share2, ExternalLink, Clock, Trash2 } from 'lucide-react';
 import PageLoadingState from '@/components/PageLoadingState';
+import FadeInContent from '@/components/FadeInContent';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 
 export default function SharedPage() {
@@ -45,7 +46,8 @@ export default function SharedPage() {
   }
 
   return (
-    <div>
+    <FadeInContent>
+      <div>
       <div className="mb-6">
         <Typography variant="h4" component="h1">Shared by me</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -115,6 +117,7 @@ export default function SharedPage() {
           })}
         </div>
       )}
-    </div>
+      </div>
+    </FadeInContent>
   );
 }

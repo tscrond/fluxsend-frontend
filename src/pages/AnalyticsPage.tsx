@@ -3,6 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { getUserStats, listWorkspaces, getWorkspaceQuota, type UserStats, type Workspace, type WorkspaceQuota } from '@/api';
 import { onDataRefresh } from '@/lib/dataRefresh';
 import PageLoadingState from '@/components/PageLoadingState';
+import FadeInContent from '@/components/FadeInContent';
 import RefreshButton from '@/components/RefreshButton';
 import {
   Typography,
@@ -258,7 +259,8 @@ export default function AnalyticsPage() {
   if (!stats) return null;
 
   return (
-    <div>
+    <FadeInContent>
+      <div>
       {/* Header */}
       <Box className="mb-6 flex items-start justify-between gap-3 flex-wrap">
         <div>
@@ -383,7 +385,8 @@ export default function AnalyticsPage() {
           </ResponsiveContainer>
         </Box>
       </Paper>
-    </div>
+      </div>
+    </FadeInContent>
   );
 }
 

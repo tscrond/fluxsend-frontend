@@ -22,6 +22,7 @@ import WorkspaceAPIKeysPanel from '@/components/WorkspaceAPIKeysPanel';
 import WorkspaceMemberSharePermission from '@/components/WorkspaceMemberSharePermission';
 import WorkspaceSharesPanel from '@/components/WorkspaceSharesPanel';
 import WorkspaceSendMePanel from '@/components/WorkspaceSendMePanel';
+import FadeInContent from '@/components/FadeInContent';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import SectionTransition from '@/components/SectionTransition';
 import {
@@ -378,12 +379,14 @@ export default function WorkspaceDetailPage() {
             <Box sx={{ p: 3 }}>
               <SectionSkeleton label="Loading workspace members" variant="table" rows={4} />
             </Box>
-          ) : members.length === 0 ? (
-            <Box className="flex flex-col items-center py-12">
-              <Users size={40} className="text-slate-400 mb-3" />
-              <Typography variant="body2" color="text.secondary">No members yet</Typography>
-            </Box>
-          ) : compactLayout ? (
+          ) : (
+            <FadeInContent>
+            {members.length === 0 ? (
+              <Box className="flex flex-col items-center py-12">
+                <Users size={40} className="text-slate-400 mb-3" />
+                <Typography variant="body2" color="text.secondary">No members yet</Typography>
+              </Box>
+            ) : compactLayout ? (
             <Stack divider={<Divider flexItem />}>
               {members.map((m) => (
                 <Box key={m.user_id} sx={{ px: 2, py: 1.5 }}>
@@ -438,6 +441,8 @@ export default function WorkspaceDetailPage() {
                 </TableBody>
               </Table>
             </TableContainer>
+          )}
+            </FadeInContent>
           )}
         </Paper>
       )}
@@ -609,6 +614,7 @@ export default function WorkspaceDetailPage() {
             {loadingMembers ? (
               <SectionSkeleton label="Loading manageable members" variant="table" rows={4} />
             ) : (
+              <FadeInContent>
               <Paper variant="outlined">
                 {compactLayout ? (
                   <Stack divider={<Divider flexItem />}>
@@ -699,6 +705,7 @@ export default function WorkspaceDetailPage() {
                   </TableContainer>
                 )}
               </Paper>
+              </FadeInContent>
             )}
           </div>
           {/* Invite form */}
@@ -753,15 +760,17 @@ export default function WorkspaceDetailPage() {
             </Typography>
             {loadingMembers ? (
               <SectionSkeleton label="Loading workspace invitations" variant="panel" rows={3} />
-            ) : invites.length === 0 ? (
-              <Paper variant="outlined">
-                <Box className="flex flex-col items-center py-10">
-                  <Mail size={36} className="text-slate-400 mb-3" />
-                  <Typography variant="body2" color="text.secondary">No pending invites</Typography>
-                </Box>
-              </Paper>
             ) : (
-              <Paper variant="outlined">
+              <FadeInContent>
+              {invites.length === 0 ? (
+                <Paper variant="outlined">
+                  <Box className="flex flex-col items-center py-10">
+                    <Mail size={36} className="text-slate-400 mb-3" />
+                    <Typography variant="body2" color="text.secondary">No pending invites</Typography>
+                  </Box>
+                </Paper>
+              ) : (
+                <Paper variant="outlined">
                 {compactLayout ? (
                   <Stack divider={<Divider flexItem />}>
                     {invites.map((inv) => (
@@ -842,6 +851,8 @@ export default function WorkspaceDetailPage() {
                   </TableContainer>
                 )}
               </Paper>
+            )}
+              </FadeInContent>
             )}
           </div>
         </Box>

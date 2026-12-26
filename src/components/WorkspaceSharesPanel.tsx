@@ -17,6 +17,7 @@ import {
 import { Share2, Trash2 } from 'lucide-react';
 import { listWorkspaceShares, revokeWorkspaceShare, type WorkspaceShare } from '@/api';
 import RefreshButton from '@/components/RefreshButton';
+import FadeInContent from '@/components/FadeInContent';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 import { useToast } from '@/hooks/useToast';
@@ -89,15 +90,17 @@ export default function WorkspaceSharesPanel({ workspaceId }: Props) {
 
       {loading ? (
         <SectionSkeleton label="Loading workspace shares" variant="table" rows={4} />
-      ) : shares.length === 0 ? (
-        <Paper variant="outlined" className="flex flex-col items-center py-16 text-center">
-          <Share2 size={44} className="text-slate-400 mb-3" />
-          <Typography variant="subtitle1" fontWeight={600}>No active workspace shares</Typography>
-          <Typography variant="body2" color="text.secondary">
-            Create a share from a file’s Actions menu.
-          </Typography>
-        </Paper>
-      ) : compactLayout ? (
+      ) : (
+        <FadeInContent>
+        {shares.length === 0 ? (
+          <Paper variant="outlined" className="flex flex-col items-center py-16 text-center">
+            <Share2 size={44} className="text-slate-400 mb-3" />
+            <Typography variant="subtitle1" fontWeight={600}>No active workspace shares</Typography>
+            <Typography variant="body2" color="text.secondary">
+              Create a share from a file’s Actions menu.
+            </Typography>
+          </Paper>
+        ) : compactLayout ? (
         <Stack spacing={1.5}>
           {shares.map((share) => (
             <Paper key={share.id} variant="outlined" sx={{ p: 1.5, minWidth: 0 }}>
@@ -220,6 +223,8 @@ export default function WorkspaceSharesPanel({ workspaceId }: Props) {
             </TableBody>
           </Table>
         </TableContainer>
+      )}
+        </FadeInContent>
       )}
     </Box>
   );
