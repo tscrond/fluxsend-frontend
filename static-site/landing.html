@@ -92,6 +92,7 @@
         --ink-2: #57606a;
         --ink-3: #656d76;
         --accent-wash: rgba(99, 102, 241, 0.08);
+        --effect-glow: rgba(99, 102, 241, 0.18);
         --paper: var(--bg);
         --surface: var(--panel);
         --surface-2: var(--panel-2);
@@ -124,6 +125,7 @@
         --ink-2: #8b949e;
         --ink-3: #7d8590;
         --accent-wash: rgba(99, 102, 241, 0.12);
+        --effect-glow: rgba(99, 102, 241, 0.34);
         --shadow: rgba(2, 6, 23, 0.72);
       }
 
@@ -679,16 +681,8 @@
       .hero-visual {
         position: relative;
         display: grid;
-        gap: 16px;
-        padding: 0 24px 32px 0;
-      }
-
-      .hero-visual::before {
-        content: '';
-        position: absolute;
-        inset: 24px 0 0 32px;
-        border-radius: 24px;
-        background: var(--accent-wash);
+        place-items: center;
+        width: 100%;
       }
 
       .transfer-effect {
@@ -696,181 +690,56 @@
         width: 100%;
         max-width: 560px;
         aspect-ratio: 1;
-        margin-left: auto;
-        overflow: hidden;
-        border: 1px solid var(--line-strong);
-        border-radius: 24px;
-        background: var(--panel);
-        color: var(--line-strong);
-        box-shadow: 0 32px 64px -40px var(--shadow);
+        margin-inline: auto;
         isolation: isolate;
+        touch-action: pan-y;
       }
 
-      .transfer-effect::before {
-        content: '';
-        position: absolute;
-        z-index: 2;
-        pointer-events: none;
-        inset: 16px;
-        border: 1px solid var(--line);
-        border-radius: 16px;
-      }
-
-      .effect-lines {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-      }
-
-      .effect-grid {
-        opacity: 0.42;
-      }
-
-      .effect-ring {
-        fill: none;
-        stroke: currentColor;
-      }
-
-      .effect-ring-faint {
-        opacity: 0.48;
-      }
-
-      .effect-route {
-        fill: none;
-        stroke: var(--accent);
-        stroke-dasharray: 4 10;
-        stroke-linecap: round;
-        stroke-width: 1.5;
-        opacity: 0.72;
-      }
-
-      .effect-packet {
-        fill: var(--accent-2);
-      }
-
-      .effect-node {
-        fill: var(--panel);
-        stroke: var(--accent);
-        stroke-width: 2;
-      }
-
-      .effect-node-core {
-        fill: var(--accent);
-        stroke: none;
-      }
-
-      .effect-core {
+      .effect-halo {
         position: absolute;
         top: 50%;
         left: 50%;
-        z-index: 3;
-        display: grid;
-        width: 44%;
+        z-index: 0;
+        width: 84%;
         aspect-ratio: 1;
-        place-content: center;
-        justify-items: center;
-        gap: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.24);
         border-radius: 999px;
-        background: var(--accent-btn);
-        color: #ffffff;
-        text-align: center;
-        transform: translate(-50%, -50%) translateZ(32px);
-        box-shadow: 0 24px 48px -28px var(--shadow);
+        background: radial-gradient(circle, var(--effect-glow) 0%, transparent 68%);
+        filter: blur(24px);
+        pointer-events: none;
+        transform: translate(-50%, -50%);
       }
 
-      .effect-core::before {
-        content: '';
+      .effect-canvas {
         position: absolute;
-        inset: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        border-radius: inherit;
+        inset: 0;
+        z-index: 1;
+        display: block;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 700ms var(--ease);
       }
 
-      .effect-status {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 0.6875rem;
-        font-weight: 600;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
+      .transfer-effect.is-ready .effect-canvas {
+        opacity: 1;
       }
 
-      .effect-status::before {
-        content: '';
-        width: 5px;
-        height: 5px;
-        border-radius: 999px;
-        background: #ffffff;
-      }
-
-      .effect-wordmark {
-        display: grid;
-        font-size: clamp(2.25rem, 5vw, 3.75rem);
-        font-weight: 700;
-        letter-spacing: -0.06em;
-        line-height: 0.72;
-      }
-
-      .effect-wordmark span:last-child {
-        margin-top: 0.16em;
-      }
-
-      .effect-path-label {
-        font-size: 0.625rem;
-        font-weight: 600;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-      }
-
-      .effect-legend {
+      .effect-fallback {
         position: absolute;
-        right: 8%;
-        bottom: 5%;
-        left: 8%;
-        z-index: 3;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        color: var(--accent-deep);
-        font-size: 0.6875rem;
-        font-weight: 600;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
+        top: 50%;
+        left: 50%;
+        z-index: 1;
+        width: 78%;
+        height: auto;
+        opacity: 0.92;
+        pointer-events: none;
+        transform: translate(-50%, -50%);
+        transition: opacity 500ms var(--ease);
       }
 
-      .effect-legend span {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-      }
-
-      .effect-legend span::before {
-        content: '';
-        width: 16px;
-        height: 1px;
-        background: currentColor;
-      }
-
-      .effect-legend span:last-child {
-        flex-direction: row-reverse;
-      }
-
-      .hero-caption {
-        position: relative;
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        gap: 12px;
-        margin-top: 16px;
-        color: var(--muted);
-        font-size: 0.875rem;
-      }
-
-      .hero-caption span:first-child {
-        color: var(--accent-deep);
-        font-weight: 650;
+      .transfer-effect.is-ready .effect-fallback {
+        opacity: 0;
       }
 
       .statement {
@@ -1481,61 +1350,8 @@
         }
 
         .hero-visual {
-          width: min(100%, 360px);
+          width: min(100%, 420px);
           margin-inline: auto;
-          padding: 0 0 20px;
-        }
-
-        .hero-visual::before {
-          inset: 12px 0 0 12px;
-          border-radius: 20px;
-        }
-
-        .transfer-effect {
-          border-radius: 20px;
-        }
-
-        .transfer-effect::before {
-          inset: 10px;
-          border-radius: 12px;
-        }
-
-        .effect-grid {
-          opacity: 0.28;
-        }
-
-        .effect-core {
-          width: 48%;
-          gap: 9px;
-        }
-
-        .effect-status {
-          gap: 4px;
-          font-size: 0.625rem;
-          letter-spacing: 0.07em;
-        }
-
-        .effect-wordmark {
-          font-size: clamp(1.9rem, 11vw, 2.8rem);
-        }
-
-        .effect-path-label {
-          font-size: 0.5625rem;
-          letter-spacing: 0.08em;
-        }
-
-        .effect-legend {
-          right: 7%;
-          bottom: 6%;
-          left: 7%;
-          font-size: 0.625rem;
-        }
-
-        .hero-caption {
-          grid-template-columns: 1fr;
-          gap: 4px;
-          margin-top: 8px;
-          font-size: 0.8125rem;
         }
 
         .statement,
@@ -1583,10 +1399,6 @@
           opacity: 1;
           transform: none;
           filter: none;
-        }
-
-        .effect-packet {
-          display: none;
         }
       }
     </style>
@@ -1726,48 +1538,11 @@
           </div>
 
           <figure class="hero-visual">
-            <div class="transfer-effect" aria-hidden="true">
-              <svg class="effect-lines" viewBox="0 0 640 640" focusable="false">
-                <defs>
-                  <pattern id="effect-grid-pattern" width="32" height="32" patternUnits="userSpaceOnUse">
-                    <path d="M32 0H0V32" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1" />
-                  </pattern>
-                </defs>
-
-                <rect class="effect-grid" width="640" height="640" fill="url(#effect-grid-pattern)" />
-
-                <circle class="effect-ring effect-ring-faint" cx="320" cy="320" r="212" />
-                <path class="effect-route" d="M70 320H570" />
-
-                <circle cx="70" cy="320" r="9" class="effect-node" />
-                <circle cx="70" cy="320" r="3" class="effect-node-core" />
-                <circle cx="570" cy="320" r="9" class="effect-node" />
-                <circle cx="570" cy="320" r="3" class="effect-node-core" />
-
-                <circle class="effect-packet" r="5">
-                  <animateMotion
-                    dur="7s"
-                    repeatCount="indefinite"
-                    path="M70 320H570"
-                  />
-                </circle>
-              </svg>
-
-              <div class="effect-core">
-                <span class="effect-status">Signed transfer</span>
-                <span class="effect-wordmark"><span>FLUX</span><span>SEND</span></span>
-                <span class="effect-path-label">Store / sign / share</span>
-              </div>
-
-              <div class="effect-legend">
-                <span>Your storage</span>
-                <span>Recipient</span>
-              </div>
+            <div class="transfer-effect" data-particle-logo aria-hidden="true">
+              <div class="effect-halo"></div>
+              <canvas class="effect-canvas" width="640" height="640"></canvas>
+              <img class="effect-fallback" src="fs.png" alt="" width="320" height="320" />
             </div>
-            <figcaption class="hero-caption">
-              <span>Private route</span>
-              <span>Files keep their source; recipients only receive a signed link.</span>
-            </figcaption>
           </figure>
         </div>
       </section>
@@ -2268,6 +2043,528 @@
           closeLightbox();
           closeMenu();
         });
+      })();
+    </script>
+
+    <script>
+      (function () {
+        var container = document.querySelector('[data-particle-logo]');
+        if (!container) return;
+
+        var canvas = container.querySelector('.effect-canvas');
+        if (!canvas) return;
+
+        var gl = null;
+        try {
+          gl = canvas.getContext('webgl', {
+            alpha: true,
+            antialias: false,
+            premultipliedAlpha: true,
+            powerPreference: 'high-performance',
+          });
+        } catch (error) {
+          gl = null;
+        }
+        if (!gl) return;
+
+        var VERTEX_SHADER = [
+          'precision highp float;',
+          'attribute vec3 aTarget;',
+          'attribute float aSeed;',
+          'attribute float aSize;',
+          'attribute float aKind;',
+          'uniform float uTime;',
+          'uniform float uReveal;',
+          'uniform vec2 uResolution;',
+          'uniform float uDpr;',
+          'uniform vec2 uPointer;',
+          'uniform float uPointerActive;',
+          'uniform vec2 uBurst;',
+          'uniform float uBurstAge;',
+          'uniform vec3 uColorA;',
+          'uniform vec3 uColorB;',
+          'uniform vec3 uColorC;',
+          'varying vec3 vColor;',
+          'varying float vAlpha;',
+          '',
+          'float hash(float n) {',
+          '  return fract(sin(n * 12.9898) * 43758.5453);',
+          '}',
+          '',
+          'void main() {',
+          '  vec3 p = aTarget;',
+          '  float seed = aSeed;',
+          '  float ambient = step(0.5, aKind);',
+          '',
+          '  p.x += sin(uTime * 0.7 + seed * 31.0) * mix(0.006, 0.014, ambient);',
+          '  p.y += cos(uTime * 0.6 + seed * 23.0) * mix(0.006, 0.014, ambient);',
+          '  p.z += sin(uTime * 0.55 + seed * 17.0) * mix(0.018, 0.035, ambient);',
+          '',
+          '  if (ambient > 0.5) {',
+          '    float orbit = uTime * (0.045 + seed * 0.04);',
+          '    float ca = cos(orbit);',
+          '    float sa = sin(orbit);',
+          '    p.xy = mat2(ca, -sa, sa, ca) * p.xy;',
+          '    p.y += sin(uTime * 0.3 + seed * 19.0) * 0.06;',
+          '  }',
+          '',
+          '  float yaw = sin(uTime * 0.24) * 0.16 + uPointer.x * 0.32 * uPointerActive;',
+          '  float pitch = cos(uTime * 0.21) * 0.07 - uPointer.y * 0.24 * uPointerActive;',
+          '  float cy = cos(yaw);',
+          '  float sy = sin(yaw);',
+          '  p.xz = mat2(cy, -sy, sy, cy) * p.xz;',
+          '  float cp = cos(pitch);',
+          '  float sp = sin(pitch);',
+          '  p.yz = mat2(cp, -sp, sp, cp) * p.yz;',
+          '',
+          '  if (uPointerActive > 0.001) {',
+          '    vec2 d = p.xy - uPointer;',
+          '    float dist = length(d);',
+          '    float radius = mix(0.42, 0.64, ambient);',
+          '    float force = smoothstep(radius, 0.0, dist);',
+          '    if (force > 0.0) {',
+          '      vec2 dir = dist > 0.0001 ? d / dist : vec2(1.0, 0.0);',
+          '      float strength = force * force * uPointerActive * mix(0.3, 0.22, ambient);',
+          '      p.xy += dir * strength;',
+          '      p.xy += vec2(-dir.y, dir.x) * strength * 0.45 * (hash(seed + 3.0) - 0.5) * 2.0;',
+          '      p.z += (hash(seed + 7.0) - 0.5) * force * uPointerActive * 0.32;',
+          '    }',
+          '  }',
+          '',
+          '  if (uBurstAge < 1.0) {',
+          '    vec2 d = p.xy - uBurst;',
+          '    float dist = length(d);',
+          '    float ring = smoothstep(0.26, 0.0, abs(dist - uBurstAge * 1.35));',
+          '    float fade = 1.0 - uBurstAge;',
+          '    if (ring > 0.0) {',
+          '      vec2 dir = dist > 0.0001 ? d / dist : vec2(0.0, 1.0);',
+          '      p.xy += dir * ring * fade * 0.28;',
+          '      p.z += ring * fade * 0.35;',
+          '    }',
+          '  }',
+          '',
+          '  if (uReveal < 1.0) {',
+          '    vec3 scatter = vec3(',
+          '      (hash(seed + 11.0) * 2.0 - 1.0) * 1.35,',
+          '      (hash(seed + 13.0) * 2.0 - 1.0) * 0.9,',
+          '      (hash(seed + 17.0) * 2.0 - 1.0) * 0.75',
+          '    );',
+          '    float delay = seed * 0.4 + ambient * 0.25;',
+          '    float t = clamp((uReveal - delay) / max(0.0001, 1.0 - delay), 0.0, 1.0);',
+          '    t = 1.0 - pow(1.0 - t, 3.0);',
+          '    p = mix(scatter, p, t);',
+          '  }',
+          '',
+          '  float persp = 2.7 / (2.7 - p.z);',
+          '  vec2 pos = p.xy * persp * 0.82;',
+          '  float minDim = min(uResolution.x, uResolution.y);',
+          '  pos.x *= minDim / uResolution.x;',
+          '  pos.y *= minDim / uResolution.y;',
+          '  gl_Position = vec4(pos, 0.0, 1.0);',
+          '',
+          '  float twinkle = 0.72 + 0.28 * sin(uTime * (1.1 + seed * 1.8) + seed * 42.0);',
+          '  float depth = smoothstep(-0.42, 0.42, p.z);',
+          '  float kindAlpha = mix(1.0, 0.58, ambient);',
+          '  float edge = smoothstep(1.28, 0.9, max(abs(p.x), abs(p.y)));',
+          '  vAlpha = twinkle * kindAlpha * mix(0.68, 1.0, depth) * mix(0.72, 1.0, edge);',
+          '',
+          '  float mixValue = clamp(0.5 + p.x * 0.34 + p.y * 0.24 + (seed - 0.5) * 0.42, 0.0, 1.0);',
+          '  vec3 color = mix(uColorA, uColorB, mixValue);',
+          '  float highlight = pow(max(0.0, sin(seed * 31.0 + p.y * 2.4)), 10.0);',
+          '  color = mix(color, uColorC, mix(highlight, 0.0, ambient * 0.4) * 0.55);',
+          '',
+          '  vColor = color;',
+          '  gl_PointSize = aSize * persp * uDpr * (0.86 + 0.14 * twinkle) * mix(1.0, 0.9, ambient);',
+          '}',
+        ].join('\n');
+
+        var FRAGMENT_SHADER = [
+          'precision mediump float;',
+          'uniform float uCoreMix;',
+          'varying vec3 vColor;',
+          'varying float vAlpha;',
+          '',
+          'void main() {',
+          '  vec2 c = gl_PointCoord - 0.5;',
+          '  float dist = length(c);',
+          '  if (dist > 0.5) discard;',
+          '  float core = smoothstep(0.5, 0.0, dist);',
+          '  float alpha = pow(core, 1.15) * vAlpha;',
+          '  vec3 color = mix(vColor, vec3(1.0), pow(core, 5.0) * uCoreMix);',
+          '  gl_FragColor = vec4(color * alpha, alpha);',
+          '}',
+        ].join('\n');
+
+        var PALETTES = {
+          dark: {
+            a: [0.388, 0.4, 0.945],
+            b: [0.647, 0.706, 0.988],
+            c: [1.0, 1.0, 1.0],
+            coreMix: 0.52,
+          },
+          light: {
+            a: [0.192, 0.18, 0.506],
+            b: [0.263, 0.22, 0.792],
+            c: [0.388, 0.4, 0.945],
+            coreMix: 0.06,
+          },
+        };
+
+        var reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var reduceMotion = reduceMotionQuery.matches;
+        var totalCount = 0;
+        var program = null;
+        var uniforms = {};
+        var width = 1;
+        var height = 1;
+        var dpr = 1;
+        var time = 0;
+        var reveal = 0;
+        var lastTime = 0;
+        var raf = null;
+        var inView = true;
+        var pointer = { x: 0, y: 0, tx: 0, ty: 0, active: 0, target: 0 };
+        var burst = { x: 0, y: 0, start: -1 };
+
+        function compileShader(type, source) {
+          var shader = gl.createShader(type);
+          if (!shader) return null;
+          gl.shaderSource(shader, source);
+          gl.compileShader(shader);
+          if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+            gl.deleteShader(shader);
+            return null;
+          }
+          return shader;
+        }
+
+        function createProgram(vertexSource, fragmentSource) {
+          var vertexShader = compileShader(gl.VERTEX_SHADER, vertexSource);
+          var fragmentShader = compileShader(gl.FRAGMENT_SHADER, fragmentSource);
+          if (!vertexShader || !fragmentShader) return null;
+          var nextProgram = gl.createProgram();
+          if (!nextProgram) return null;
+          gl.attachShader(nextProgram, vertexShader);
+          gl.attachShader(nextProgram, fragmentShader);
+          gl.linkProgram(nextProgram);
+          gl.deleteShader(vertexShader);
+          gl.deleteShader(fragmentShader);
+          if (!gl.getProgramParameter(nextProgram, gl.LINK_STATUS)) {
+            gl.deleteProgram(nextProgram);
+            return null;
+          }
+          return nextProgram;
+        }
+
+        function mulberry32(seed) {
+          var value = seed | 0;
+          return function () {
+            value = (value + 0x6d2b79f5) | 0;
+            var t = Math.imul(value ^ (value >>> 15), 1 | value);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+
+        function buildParticles(image) {
+          var compact = window.matchMedia('(max-width: 699px)').matches;
+          var logoCount = compact ? 6800 : 11000;
+          var dustCount = compact ? 520 : 900;
+          var maskSize = 220;
+          var mask = document.createElement('canvas');
+          mask.width = maskSize;
+          mask.height = maskSize;
+          var maskCtx = mask.getContext('2d', { willReadFrequently: true });
+          if (!maskCtx) return null;
+          maskCtx.drawImage(image, 0, 0, maskSize, maskSize);
+          var maskPixels = maskCtx.getImageData(0, 0, maskSize, maskSize).data;
+          var rng = mulberry32(20261226);
+          var logo = [];
+          var attempts = 0;
+          var maxAttempts = logoCount * 60;
+          while (logo.length < logoCount && attempts < maxAttempts) {
+            attempts += 1;
+            var u = rng();
+            var v = rng();
+            var px = Math.min(maskSize - 1, Math.floor(u * maskSize));
+            var py = Math.min(maskSize - 1, Math.floor(v * maskSize));
+            if (maskPixels[(py * maskSize + px) * 4 + 3] < 96) continue;
+            logo.push({
+              x: (u * 2 - 1) * 0.98,
+              y: (1 - v * 2) * 0.98,
+              z: (rng() * 2 - 1) * 0.09,
+              seed: rng(),
+              size: 1.35 + rng() * 1.75,
+              kind: 0,
+            });
+          }
+          if (logo.length < 80) return null;
+
+          var dust = [];
+          for (var i = 0; i < dustCount; i += 1) {
+            var angle = rng() * Math.PI * 2;
+            var radius = 0.58 + Math.pow(rng(), 0.7) * 0.58;
+            dust.push({
+              x: Math.cos(angle) * radius,
+              y: Math.sin(angle) * radius,
+              z: (rng() * 2 - 1) * 0.45,
+              seed: rng(),
+              size: 0.9 + rng() * 1.45,
+              kind: 1,
+            });
+          }
+
+          var particles = logo.concat(dust);
+          var stride = 6;
+          var data = new Float32Array(particles.length * stride);
+          for (var j = 0; j < particles.length; j += 1) {
+            var p = particles[j];
+            var offset = j * stride;
+            data[offset] = p.x;
+            data[offset + 1] = p.y;
+            data[offset + 2] = p.z;
+            data[offset + 3] = p.seed;
+            data[offset + 4] = p.size;
+            data[offset + 5] = p.kind;
+          }
+          totalCount = particles.length;
+          return data;
+        }
+
+        function applyTheme() {
+          var mode = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+          var palette = PALETTES[mode];
+          gl.uniform3fv(uniforms.colorA, palette.a);
+          gl.uniform3fv(uniforms.colorB, palette.b);
+          gl.uniform3fv(uniforms.colorC, palette.c);
+          gl.uniform1f(uniforms.coreMix, palette.coreMix);
+          if (mode === 'light') {
+            gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          } else {
+            gl.blendFunc(gl.ONE, gl.ONE);
+          }
+        }
+
+        function updatePointer(clientX, clientY) {
+          var rect = container.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          var clipX = ((clientX - rect.left) / rect.width) * 2 - 1;
+          var clipY = 1 - ((clientY - rect.top) / rect.height) * 2;
+          var minDim = Math.min(rect.width, rect.height);
+          var aspectX = minDim / rect.width;
+          var aspectY = minDim / rect.height;
+          var scale = 0.82 * 1.04;
+          pointer.tx = clipX / aspectX / scale;
+          pointer.ty = clipY / aspectY / scale;
+        }
+
+        function renderFrame(currentTime, revealValue) {
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.uniform1f(uniforms.time, currentTime);
+          gl.uniform1f(uniforms.reveal, revealValue);
+          gl.uniform2f(uniforms.pointer, pointer.x, pointer.y);
+          gl.uniform1f(uniforms.pointerActive, pointer.active);
+          gl.uniform2f(uniforms.burst, burst.x, burst.y);
+          var burstAge = 2;
+          if (burst.start >= 0) {
+            burstAge = (performance.now() - burst.start) / 850;
+            if (burstAge > 1) burstAge = 2;
+          }
+          gl.uniform1f(uniforms.burstAge, burstAge);
+          gl.drawArrays(gl.POINTS, 0, totalCount);
+        }
+
+        function renderStatic() {
+          pointer.active = 0;
+          renderFrame(0, 1);
+        }
+
+        function tick(now) {
+          raf = null;
+          if (!inView || document.hidden || reduceMotion) return;
+          if (!lastTime) lastTime = now;
+          var dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+          lastTime = now;
+          time += dt;
+          reveal = Math.min(1, reveal + dt / 1.5);
+          var smoothing = Math.min(1, dt * 9);
+          pointer.active += (pointer.target - pointer.active) * smoothing;
+          pointer.x += (pointer.tx - pointer.x) * smoothing;
+          pointer.y += (pointer.ty - pointer.y) * smoothing;
+          renderFrame(time, reveal);
+          raf = window.requestAnimationFrame(tick);
+        }
+
+        function startLoop() {
+          if (reduceMotion || raf !== null || !inView || document.hidden) return;
+          lastTime = 0;
+          raf = window.requestAnimationFrame(tick);
+        }
+
+        function resize() {
+          var rect = container.getBoundingClientRect();
+          width = Math.max(1, rect.width);
+          height = Math.max(1, rect.height);
+          dpr = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1));
+          var pixelWidth = Math.max(1, Math.round(width * dpr));
+          var pixelHeight = Math.max(1, Math.round(height * dpr));
+          if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+            canvas.width = pixelWidth;
+            canvas.height = pixelHeight;
+            gl.viewport(0, 0, pixelWidth, pixelHeight);
+          }
+          gl.uniform2f(uniforms.resolution, width, height);
+          gl.uniform1f(uniforms.dpr, dpr);
+          if (reduceMotion) renderStatic();
+          else startLoop();
+        }
+
+        function bindContainer() {
+          container.addEventListener('pointerenter', function (event) {
+            if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+            updatePointer(event.clientX, event.clientY);
+            pointer.x = pointer.tx;
+            pointer.y = pointer.ty;
+            pointer.target = 1;
+          });
+          container.addEventListener('pointermove', function (event) {
+            if (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+            updatePointer(event.clientX, event.clientY);
+            pointer.target = 1;
+          });
+          container.addEventListener('pointerleave', function () {
+            pointer.target = 0;
+          });
+          container.addEventListener('pointerdown', function (event) {
+            updatePointer(event.clientX, event.clientY);
+            pointer.x = pointer.tx;
+            pointer.y = pointer.ty;
+            pointer.target = 1;
+            burst.x = pointer.tx;
+            burst.y = pointer.ty;
+            burst.start = performance.now();
+            if (!reduceMotion) startLoop();
+          });
+          function releasePointer(event) {
+            if (event && event.pointerType === 'mouse') return;
+            pointer.target = 0;
+          }
+          container.addEventListener('pointerup', releasePointer);
+          container.addEventListener('pointercancel', releasePointer);
+        }
+
+        function start(image) {
+          var particleData = buildParticles(image);
+          if (!particleData) return;
+
+          program = createProgram(VERTEX_SHADER, FRAGMENT_SHADER);
+          if (!program) return;
+          gl.useProgram(program);
+
+          uniforms = {
+            time: gl.getUniformLocation(program, 'uTime'),
+            reveal: gl.getUniformLocation(program, 'uReveal'),
+            resolution: gl.getUniformLocation(program, 'uResolution'),
+            dpr: gl.getUniformLocation(program, 'uDpr'),
+            pointer: gl.getUniformLocation(program, 'uPointer'),
+            pointerActive: gl.getUniformLocation(program, 'uPointerActive'),
+            burst: gl.getUniformLocation(program, 'uBurst'),
+            burstAge: gl.getUniformLocation(program, 'uBurstAge'),
+            colorA: gl.getUniformLocation(program, 'uColorA'),
+            colorB: gl.getUniformLocation(program, 'uColorB'),
+            colorC: gl.getUniformLocation(program, 'uColorC'),
+            coreMix: gl.getUniformLocation(program, 'uCoreMix'),
+          };
+
+          var buffer = gl.createBuffer();
+          if (!buffer) return;
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+          gl.bufferData(gl.ARRAY_BUFFER, particleData, gl.STATIC_DRAW);
+
+          var stride = 6 * 4;
+          var attributes = [
+            ['aTarget', 3, 0],
+            ['aSeed', 1, 12],
+            ['aSize', 1, 16],
+            ['aKind', 1, 20],
+          ];
+          attributes.forEach(function (entry) {
+            var location = gl.getAttribLocation(program, entry[0]);
+            if (location < 0) return;
+            gl.enableVertexAttribArray(location);
+            gl.vertexAttribPointer(location, entry[1], gl.FLOAT, false, stride, entry[2]);
+          });
+
+          gl.disable(gl.DEPTH_TEST);
+          gl.enable(gl.BLEND);
+          gl.blendEquation(gl.FUNC_ADD);
+          gl.blendFunc(gl.ONE, gl.ONE);
+          gl.clearColor(0, 0, 0, 0);
+
+          applyTheme();
+          bindContainer();
+
+          new MutationObserver(function () {
+            applyTheme();
+            if (reduceMotion) renderStatic();
+          }).observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['data-theme'],
+          });
+
+          if ('ResizeObserver' in window) {
+            new ResizeObserver(function () { resize(); }).observe(container);
+          } else {
+            window.addEventListener('resize', resize);
+          }
+
+          if ('IntersectionObserver' in window) {
+            new IntersectionObserver(function (entries) {
+              inView = entries[0].isIntersecting;
+              if (inView) startLoop();
+            }, { threshold: 0.05 }).observe(container);
+          }
+
+          document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) startLoop();
+          });
+
+          function handleMotionPreference() {
+            reduceMotion = reduceMotionQuery.matches;
+            if (reduceMotion) {
+              if (raf !== null) {
+                window.cancelAnimationFrame(raf);
+                raf = null;
+              }
+              renderStatic();
+            } else {
+              reveal = 1;
+              startLoop();
+            }
+          }
+          if (reduceMotionQuery.addEventListener) {
+            reduceMotionQuery.addEventListener('change', handleMotionPreference);
+          } else if (reduceMotionQuery.addListener) {
+            reduceMotionQuery.addListener(handleMotionPreference);
+          }
+
+          canvas.addEventListener('webglcontextlost', function (event) {
+            event.preventDefault();
+            if (raf !== null) {
+              window.cancelAnimationFrame(raf);
+              raf = null;
+            }
+            container.classList.remove('is-ready');
+          });
+
+          container.classList.add('is-ready');
+          resize();
+        }
+
+        var image = new Image();
+        image.decoding = 'async';
+        image.onload = function () { start(image); };
+        image.src = 'fs.png';
       })();
     </script>
   </body>
