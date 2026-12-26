@@ -27,6 +27,7 @@ import {
   type VersionDeletionCandidate,
 } from '@/api';
 import { formatBytes } from '@/lib/utils';
+import LoadingTransition from '@/components/LoadingTransition';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 
@@ -314,11 +315,15 @@ export default function FileVersionHistoryDialog({
               {notice.message}
             </Alert>
           )}
-          {loading ? (
-            <Box sx={{ py: 3 }}>
-              <SectionSkeleton label="Loading versions" variant="table" rows={5} />
-            </Box>
-          ) : error && versions.length === 0 ? (
+          <LoadingTransition
+            loading={loading}
+            fallback={(
+              <Box sx={{ py: 3 }}>
+                <SectionSkeleton label="Loading versions" variant="table" rows={5} />
+              </Box>
+            )}
+          >
+            {error && versions.length === 0 ? (
             <Alert
               severity="error"
               action={(
@@ -462,7 +467,8 @@ export default function FileVersionHistoryDialog({
                 </ListItem>
               )}
             </List>
-          )}
+            )}
+          </LoadingTransition>
         </DialogContent>
         <DialogActions>
           {manageVersioningHref && (

@@ -115,7 +115,7 @@ describe('SendMeLinksPanel motion alignment', () => {
     expect(await screen.findByText('No send-me links')).toBeTruthy();
     await waitFor(() => {
       expect(screen.getAllByTestId('send-me-motion-div').some(
-        (node) => node.dataset.initial === '{"opacity":0,"y":8}',
+        (node) => node.dataset.initial === '{"opacity":0}',
       )).toBe(true);
     });
 

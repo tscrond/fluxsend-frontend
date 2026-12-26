@@ -30,6 +30,8 @@ import {
   type SendMeLinkPublicInfo,
 } from '@/api';
 import SectionSkeleton from '@/components/SectionSkeleton';
+import FadeInContent from '@/components/FadeInContent';
+import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 import { formatBytes, formatDateFull } from '@/lib/utils';
 
 const MAX_CONCURRENT_UPLOADS = 2;
@@ -79,6 +81,7 @@ export default function SendMePage() {
     token ? { kind: 'loading' } : { kind: 'not_found' }
   ));
   const [uploads, setUploads] = useState<SendMeUploadItem[]>([]);
+  const showLoadingSkeleton = useDelayedLoading(infoState.kind === 'loading');
 
   const mountedRef = useRef(true);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -233,9 +236,13 @@ export default function SendMePage() {
     return card(
       <Box className="flex flex-col items-center gap-3 py-4">
         {logo}
-        <Box sx={{ width: '100%' }}>
-          <SectionSkeleton label="Loading send-me link" variant="panel" rows={5} />
-        </Box>
+        {showLoadingSkeleton && (
+          <FadeInContent>
+            <Box sx={{ width: '100%' }}>
+              <SectionSkeleton label="Loading send-me link" variant="panel" rows={5} />
+            </Box>
+          </FadeInContent>
+        )}
       </Box>,
     );
   }

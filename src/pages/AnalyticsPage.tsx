@@ -3,7 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { getUserStats, listWorkspaces, getWorkspaceQuota, type UserStats, type Workspace, type WorkspaceQuota } from '@/api';
 import { onDataRefresh } from '@/lib/dataRefresh';
 import PageLoadingState from '@/components/PageLoadingState';
-import FadeInContent from '@/components/FadeInContent';
+import LoadingTransition from '@/components/LoadingTransition';
 import RefreshButton from '@/components/RefreshButton';
 import {
   Typography,
@@ -248,18 +248,14 @@ export default function AnalyticsPage() {
     ? mergeDailyActivity(stats.daily_uploads ?? [], stats.daily_shares ?? [])
     : [];
 
-  if (loading) {
-    return <PageLoadingState label="Loading analytics" />;
-  }
-
-  if (error) {
-    return <Alert severity="error" className="mb-4">{error}</Alert>;
-  }
-
-  if (!stats) return null;
-
   return (
-    <FadeInContent>
+    <LoadingTransition
+      loading={loading}
+      fallback={<PageLoadingState label="Loading analytics" />}
+    >
+      {error ? (
+        <Alert severity="error" className="mb-4">{error}</Alert>
+      ) : stats ? (
       <div>
       {/* Header */}
       <Box className="mb-6 flex items-start justify-between gap-3 flex-wrap">
@@ -386,7 +382,8 @@ export default function AnalyticsPage() {
         </Box>
       </Paper>
       </div>
-    </FadeInContent>
+      ) : null}
+    </LoadingTransition>
   );
 }
 

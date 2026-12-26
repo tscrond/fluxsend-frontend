@@ -10,6 +10,7 @@ import {
 } from '@mui/material';
 import { RefreshCw } from 'lucide-react';
 import type { VersionOperation, VersionOperationPage } from '@/api';
+import LoadingTransition from '@/components/LoadingTransition';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import {
   VERSION_ACTIVITY_COPY,
@@ -123,11 +124,15 @@ export default function VersionActivityPanel({
         </div>
       </Box>
 
-      {loading ? (
-        <Box sx={{ py: 3 }}>
-          <SectionSkeleton label={copy.loading} variant="panel" rows={4} showHeading={false} />
-        </Box>
-      ) : error && operations.length === 0 ? (
+      <LoadingTransition
+        loading={loading}
+        fallback={(
+          <Box sx={{ py: 3 }}>
+            <SectionSkeleton label={copy.loading} variant="panel" rows={4} showHeading={false} />
+          </Box>
+        )}
+      >
+        {error && operations.length === 0 ? (
         <Alert
           severity="error"
           sx={{ mt: 2.5 }}
@@ -223,7 +228,8 @@ export default function VersionActivityPanel({
             </Box>
           )}
         </Box>
-      )}
+        )}
+      </LoadingTransition>
     </Paper>
   );
 }

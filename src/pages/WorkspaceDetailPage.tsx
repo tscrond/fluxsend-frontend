@@ -22,7 +22,7 @@ import WorkspaceAPIKeysPanel from '@/components/WorkspaceAPIKeysPanel';
 import WorkspaceMemberSharePermission from '@/components/WorkspaceMemberSharePermission';
 import WorkspaceSharesPanel from '@/components/WorkspaceSharesPanel';
 import WorkspaceSendMePanel from '@/components/WorkspaceSendMePanel';
-import FadeInContent from '@/components/FadeInContent';
+import LoadingTransition from '@/components/LoadingTransition';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import SectionTransition from '@/components/SectionTransition';
 import {
@@ -374,13 +374,17 @@ export default function WorkspaceDetailPage() {
       <SectionTransition transitionKey={tab}>
       {/* Members tab */}
       {tab === 'members' && (
-        <Paper variant="outlined">
-          {loadingMembers ? (
-            <Box sx={{ p: 3 }}>
-              <SectionSkeleton label="Loading workspace members" variant="table" rows={4} />
-            </Box>
-          ) : (
-            <FadeInContent>
+        <LoadingTransition
+          loading={loadingMembers}
+          fallback={(
+            <Paper variant="outlined">
+              <Box sx={{ p: 3 }}>
+                <SectionSkeleton label="Loading workspace members" variant="table" rows={4} />
+              </Box>
+            </Paper>
+          )}
+        >
+          <Paper variant="outlined">
             {members.length === 0 ? (
               <Box className="flex flex-col items-center py-12">
                 <Users size={40} className="text-slate-400 mb-3" />
@@ -442,9 +446,8 @@ export default function WorkspaceDetailPage() {
               </Table>
             </TableContainer>
           )}
-            </FadeInContent>
-          )}
-        </Paper>
+          </Paper>
+        </LoadingTransition>
       )}
 
       {/* Files tab */}
@@ -481,9 +484,11 @@ export default function WorkspaceDetailPage() {
               <RefreshButton label="Refresh plan limits" onClick={() => void loadQuota()} busy={loadingQuota} />
             </Box>
             <Paper variant="outlined" sx={{ p: 2.5 }}>
-              {loadingQuota ? (
-                <SectionSkeleton label="Loading plan limits" variant="panel" rows={4} />
-              ) : quota ? (
+              <LoadingTransition
+                loading={loadingQuota}
+                fallback={<SectionSkeleton label="Loading plan limits" variant="panel" rows={4} />}
+              >
+                {quota ? (
                 <Box className="flex flex-col gap-4">
                   {[
                     {
@@ -537,9 +542,10 @@ export default function WorkspaceDetailPage() {
                     );
                   })}
                 </Box>
-              ) : (
-                <Typography variant="body2" color="text.secondary">Could not load quota information.</Typography>
-              )}
+                ) : (
+                  <Typography variant="body2" color="text.secondary">Could not load quota information.</Typography>
+                )}
+              </LoadingTransition>
             </Paper>
           </div>
 
@@ -611,10 +617,10 @@ export default function WorkspaceDetailPage() {
             <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5 }}>
               Manage members
             </Typography>
-            {loadingMembers ? (
-              <SectionSkeleton label="Loading manageable members" variant="table" rows={4} />
-            ) : (
-              <FadeInContent>
+            <LoadingTransition
+              loading={loadingMembers}
+              fallback={<SectionSkeleton label="Loading manageable members" variant="table" rows={4} />}
+            >
               <Paper variant="outlined">
                 {compactLayout ? (
                   <Stack divider={<Divider flexItem />}>
@@ -705,8 +711,7 @@ export default function WorkspaceDetailPage() {
                   </TableContainer>
                 )}
               </Paper>
-              </FadeInContent>
-            )}
+            </LoadingTransition>
           </div>
           {/* Invite form */}
           <div>
@@ -758,10 +763,10 @@ export default function WorkspaceDetailPage() {
             <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5 }}>
               Pending invites
             </Typography>
-            {loadingMembers ? (
-              <SectionSkeleton label="Loading workspace invitations" variant="panel" rows={3} />
-            ) : (
-              <FadeInContent>
+            <LoadingTransition
+              loading={loadingMembers}
+              fallback={<SectionSkeleton label="Loading workspace invitations" variant="panel" rows={3} />}
+            >
               {invites.length === 0 ? (
                 <Paper variant="outlined">
                   <Box className="flex flex-col items-center py-10">
@@ -852,8 +857,7 @@ export default function WorkspaceDetailPage() {
                 )}
               </Paper>
             )}
-              </FadeInContent>
-            )}
+            </LoadingTransition>
           </div>
         </Box>
       )}

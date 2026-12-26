@@ -22,6 +22,8 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import AnimatedIconSwap from '@/components/AnimatedIconSwap';
 import SectionSkeleton from '@/components/SectionSkeleton';
+import FadeInContent from '@/components/FadeInContent';
+import { useDelayedLoading } from '@/hooks/useDelayedLoading';
 
 const MAX_ATTEMPTS = 5;
 
@@ -62,6 +64,7 @@ export default function SharePage({ workspaceShare = false }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [passwordError, setPasswordError] = useState('');
   const [attemptsLeft, setAttemptsLeft] = useState(MAX_ATTEMPTS);
+  const showLoadingSkeleton = useDelayedLoading(state.kind === 'loading');
 
   // Fetch file bytes and trigger a browser download — avoids the "preview in new tab" issue
   // that occurs when the resolved URL is a CloudFront URL without Content-Disposition: attachment.
@@ -230,9 +233,13 @@ export default function SharePage({ workspaceShare = false }: Props) {
     return card(
       <Box className="flex flex-col items-center gap-3 py-4">
         {logo}
-        <Box sx={{ width: '100%' }}>
-          <SectionSkeleton label="Loading share" variant="panel" rows={5} />
-        </Box>
+        {showLoadingSkeleton && (
+          <FadeInContent>
+            <Box sx={{ width: '100%' }}>
+              <SectionSkeleton label="Loading share" variant="panel" rows={5} />
+            </Box>
+          </FadeInContent>
+        )}
       </Box>,
     );
   }

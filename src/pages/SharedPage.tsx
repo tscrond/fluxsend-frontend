@@ -5,7 +5,7 @@ import { formatBytes, formatDateFull, isExpired, getFileIcon } from '@/lib/utils
 import { Paper, Typography, Chip, Button, Box } from '@mui/material';
 import { Share2, ExternalLink, Clock, Trash2 } from 'lucide-react';
 import PageLoadingState from '@/components/PageLoadingState';
-import FadeInContent from '@/components/FadeInContent';
+import LoadingTransition from '@/components/LoadingTransition';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 
 export default function SharedPage() {
@@ -41,12 +41,11 @@ export default function SharedPage() {
     }
   };
 
-  if (loading) {
-    return <PageLoadingState label="Loading shared files" variant="cards" />;
-  }
-
   return (
-    <FadeInContent>
+    <LoadingTransition
+      loading={loading}
+      fallback={<PageLoadingState label="Loading shared files" variant="cards" />}
+    >
       <div>
       <div className="mb-6">
         <Typography variant="h4" component="h1">Shared by me</Typography>
@@ -118,6 +117,6 @@ export default function SharedPage() {
         </div>
       )}
       </div>
-    </FadeInContent>
+    </LoadingTransition>
   );
 }

@@ -17,7 +17,7 @@ import {
 import { Share2, Trash2 } from 'lucide-react';
 import { listWorkspaceShares, revokeWorkspaceShare, type WorkspaceShare } from '@/api';
 import RefreshButton from '@/components/RefreshButton';
-import FadeInContent from '@/components/FadeInContent';
+import LoadingTransition from '@/components/LoadingTransition';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 import { useToast } from '@/hooks/useToast';
@@ -88,10 +88,10 @@ export default function WorkspaceSharesPanel({ workspaceId }: Props) {
         <RefreshButton label="Refresh workspace shares" onClick={() => void loadShares()} busy={loading} />
       </Box>
 
-      {loading ? (
-        <SectionSkeleton label="Loading workspace shares" variant="table" rows={4} />
-      ) : (
-        <FadeInContent>
+      <LoadingTransition
+        loading={loading}
+        fallback={<SectionSkeleton label="Loading workspace shares" variant="table" rows={4} />}
+      >
         {shares.length === 0 ? (
           <Paper variant="outlined" className="flex flex-col items-center py-16 text-center">
             <Share2 size={44} className="text-slate-400 mb-3" />
@@ -224,8 +224,7 @@ export default function WorkspaceSharesPanel({ workspaceId }: Props) {
           </Table>
         </TableContainer>
       )}
-        </FadeInContent>
-      )}
+      </LoadingTransition>
     </Box>
   );
 }

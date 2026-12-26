@@ -28,7 +28,7 @@ import { Check, Copy, Eye, EyeOff, KeyRound, Trash2 } from 'lucide-react';
 import AnimatedIconSwap from '@/components/AnimatedIconSwap';
 import APIScopeOptionLabel from '@/components/APIScopeOptionLabel';
 import SectionSkeleton from '@/components/SectionSkeleton';
-import FadeInContent from '@/components/FadeInContent';
+import LoadingTransition from '@/components/LoadingTransition';
 import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 import HoldToConfirmButton from '@/components/HoldToConfirmButton';
 import {
@@ -321,19 +321,20 @@ export default function PrivateAPIKeysPanel() {
           </Box>
         </Box>
 
-        {loading ? (
-          <Box sx={{ p: 2.5 }}>
-            <SectionSkeleton label="Loading private API keys" variant="table" rows={4} />
-          </Box>
-        ) : apiKeys.length === 0 ? (
-          <FadeInContent>
+        <LoadingTransition
+          loading={loading}
+          fallback={(
+            <Box sx={{ p: 2.5 }}>
+              <SectionSkeleton label="Loading private API keys" variant="table" rows={4} />
+            </Box>
+          )}
+        >
+          {apiKeys.length === 0 ? (
             <Box className="flex flex-col items-center py-12">
               <KeyRound size={40} className="text-slate-400 mb-3" />
               <Typography variant="body2" color="text.secondary">No private API keys yet</Typography>
             </Box>
-          </FadeInContent>
-        ) : (
-          <FadeInContent>
+          ) : (
             <TableContainer>
             <Table size="small" sx={{ minWidth: 760 }}>
               <TableHead>
@@ -444,8 +445,8 @@ export default function PrivateAPIKeysPanel() {
               </TableBody>
             </Table>
             </TableContainer>
-          </FadeInContent>
-        )}
+          )}
+        </LoadingTransition>
       </Paper>
 
       <Dialog open={Boolean(deleteTarget)} onClose={() => !deleting && setDeleteTarget(null)} maxWidth="xs" fullWidth>

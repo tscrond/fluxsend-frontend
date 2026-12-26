@@ -111,9 +111,10 @@ describe('VersionActivityPanel', () => {
       .mockResolvedValueOnce({ operations: [], next_cursor: undefined });
 
     renderActivity(loadOperations);
-    expect(screen.getByText('Loading activity…')).toBeTruthy();
+    expect(screen.queryByText('Loading activity…')).toBeNull();
+    expect(await screen.findByText('Loading activity…', {}, { timeout: 1200 })).toBeTruthy();
     resolveFirst({ operations: [], next_cursor: undefined });
-    expect(await screen.findByText('No recorded activity yet.')).toBeTruthy();
+    expect(await screen.findByText('No recorded activity yet.', {}, { timeout: 1200 })).toBeTruthy();
   });
 
   it('offers an activity-only retry after a load error', async () => {

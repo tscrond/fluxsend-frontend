@@ -14,6 +14,7 @@ import {
 } from '@/api';
 import { useUploadManager } from '@/hooks/useUploadManager';
 import { formatBytes } from '@/lib/utils';
+import LoadingTransition from '@/components/LoadingTransition';
 import SectionSkeleton from '@/components/SectionSkeleton';
 import AnimatedButtonContent from '@/components/AnimatedButtonContent';
 
@@ -370,40 +371,45 @@ export default function GlobalDragUpload() {
 
               {/* Workspace list */}
               {destType === 'workspace' && (
-                loadingWs ? (
-                  <Box sx={{ py: 2 }}>
-                    <SectionSkeleton label="Loading workspaces" variant="panel" rows={2} showHeading={false} />
-                  </Box>
-                ) : workspaces.length === 0 ? (
-                  <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
-                    No writable workspaces found
-                  </Typography>
-                ) : (
-                  <Box sx={{ border: 1, borderColor: 'divider', maxHeight: 210, overflow: 'auto' }}>
-                    <List dense disablePadding>
-                      {workspaces.map(ws => (
-                        <ListItemButton
-                          key={ws.workspace_id}
-                          selected={selectedWs?.workspace_id === ws.workspace_id}
-                          onClick={() => setSelectedWs(ws)}
-                        >
-                          <ListItemIcon sx={{ minWidth: 34 }}>
-                            <LayoutGrid size={16} />
-                          </ListItemIcon>
-                          <ListItemText
-                            primary={ws.name}
-                            secondary={`/${ws.slug}`}
-                            primaryTypographyProps={{
-                              variant: 'body2',
-                              fontWeight: selectedWs?.workspace_id === ws.workspace_id ? 600 : 400,
-                            }}
-                          />
-                          <Chip label={ws.role} size="small" variant="outlined" sx={{ ml: 1 }} />
-                        </ListItemButton>
-                      ))}
-                    </List>
-                  </Box>
-                )
+                <LoadingTransition
+                  loading={loadingWs}
+                  fallback={(
+                    <Box sx={{ py: 2 }}>
+                      <SectionSkeleton label="Loading workspaces" variant="panel" rows={2} showHeading={false} />
+                    </Box>
+                  )}
+                >
+                  {workspaces.length === 0 ? (
+                    <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>
+                      No writable workspaces found
+                    </Typography>
+                  ) : (
+                    <Box sx={{ border: 1, borderColor: 'divider', maxHeight: 210, overflow: 'auto' }}>
+                      <List dense disablePadding>
+                        {workspaces.map(ws => (
+                          <ListItemButton
+                            key={ws.workspace_id}
+                            selected={selectedWs?.workspace_id === ws.workspace_id}
+                            onClick={() => setSelectedWs(ws)}
+                          >
+                            <ListItemIcon sx={{ minWidth: 34 }}>
+                              <LayoutGrid size={16} />
+                            </ListItemIcon>
+                            <ListItemText
+                              primary={ws.name}
+                              secondary={`/${ws.slug}`}
+                              primaryTypographyProps={{
+                                variant: 'body2',
+                                fontWeight: selectedWs?.workspace_id === ws.workspace_id ? 600 : 400,
+                              }}
+                            />
+                            <Chip label={ws.role} size="small" variant="outlined" sx={{ ml: 1 }} />
+                          </ListItemButton>
+                        ))}
+                      </List>
+                    </Box>
+                  )}
+                </LoadingTransition>
               )}
             </DialogContent>
 
@@ -476,34 +482,39 @@ export default function GlobalDragUpload() {
                   minHeight: 100, maxHeight: 200, overflow: 'auto',
                 }}
               >
-                {loadingFolders ? (
-                  <Box sx={{ p: 2 }}>
-                    <SectionSkeleton label="Loading folders" variant="panel" rows={3} showHeading={false} />
-                  </Box>
-                ) : folders.length === 0 ? (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 5, gap: 1 }}>
-                    <Folder size={32} className="text-slate-300" />
-                    <Typography variant="body2" color="text.secondary">No subfolders here</Typography>
-                  </Box>
-                ) : (
-                  <List dense disablePadding>
-                    {folders.map(name => (
-                      <ListItemButton
-                        key={name}
-                        onClick={() => setFolderPath(joinPath(folderPath, name, isWs))}
-                      >
-                        <ListItemIcon sx={{ minWidth: 34 }}>
-                          <Folder size={18} className="text-yellow-500" />
-                        </ListItemIcon>
-                        <ListItemText
-                          primary={name}
-                          primaryTypographyProps={{ variant: 'body2' }}
-                        />
-                        <ChevronRight size={16} className="text-slate-400" />
-                      </ListItemButton>
-                    ))}
-                  </List>
-                )}
+                <LoadingTransition
+                  loading={loadingFolders}
+                  fallback={(
+                    <Box sx={{ p: 2 }}>
+                      <SectionSkeleton label="Loading folders" variant="panel" rows={3} showHeading={false} />
+                    </Box>
+                  )}
+                >
+                  {folders.length === 0 ? (
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 5, gap: 1 }}>
+                      <Folder size={32} className="text-slate-300" />
+                      <Typography variant="body2" color="text.secondary">No subfolders here</Typography>
+                    </Box>
+                  ) : (
+                    <List dense disablePadding>
+                      {folders.map(name => (
+                        <ListItemButton
+                          key={name}
+                          onClick={() => setFolderPath(joinPath(folderPath, name, isWs))}
+                        >
+                          <ListItemIcon sx={{ minWidth: 34 }}>
+                            <Folder size={18} className="text-yellow-500" />
+                          </ListItemIcon>
+                          <ListItemText
+                            primary={name}
+                            primaryTypographyProps={{ variant: 'body2' }}
+                          />
+                          <ChevronRight size={16} className="text-slate-400" />
+                        </ListItemButton>
+                      ))}
+                    </List>
+                  )}
+                </LoadingTransition>
               </Box>
 
               {/* Manual path override (workspace only) */}
