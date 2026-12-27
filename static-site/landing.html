@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#0d1117" id="theme-color-meta" />
     <meta
       name="description"
-      content="FluxSend is open source file sharing for teams that keep files in their own MinIO, S3, or Google Cloud Storage."
+      content="FluxSend is open source file sharing with file versioning, send-me upload links, and storage in your own MinIO, S3, or Google Cloud Storage."
     />
     <meta name="robots" content="index, follow" />
     <title>FluxSend | Private file sharing on your infrastructure</title>
@@ -19,7 +19,7 @@
     <meta property="og:title" content="FluxSend | Private file sharing on your infrastructure" />
     <meta
       property="og:description"
-      content="Open source file sharing with workspaces, scoped API keys, expiring share links, and storage you control."
+      content="Open source file sharing with file versioning, send-me links, workspaces, scoped API keys, expiring share links, and storage you control."
     />
     <meta property="og:url" content="https://fluxsend.app/" />
     <meta property="og:image" content="https://fluxsend.app/og-image.png" />
@@ -32,7 +32,7 @@
     <meta name="twitter:title" content="FluxSend | Private file sharing on your infrastructure" />
     <meta
       name="twitter:description"
-      content="Open source file sharing with workspaces, scoped API keys, expiring share links, and storage you control."
+      content="Open source file sharing with file versioning, send-me links, workspaces, scoped API keys, expiring share links, and storage you control."
     />
     <meta name="twitter:image" content="https://fluxsend.app/og-image.png" />
     <meta name="twitter:image:alt" content="FluxSend secure file sharing" />
@@ -1581,6 +1581,20 @@
               </div>
             </article>
             <article class="feature">
+              <h3>Collect uploads with send-me links.</h3>
+              <div>
+                <p>Create upload-only links so anyone can drop files straight into a folder in your private storage or a workspace — no account needed.</p>
+                <p class="feature-note">Pick the destination folder, set an expiry, and revoke links or review upload history at any time.</p>
+              </div>
+            </article>
+            <article class="feature">
+              <h3>Recover earlier versions when files change.</h3>
+              <div>
+                <p>Each new upload is kept as an immutable version. Browse the history, download or comment on a version, and restore an earlier one as the new current file.</p>
+                <p class="feature-note">Retention policies per file, workspace, or plan control how long versions stay available.</p>
+              </div>
+            </article>
+            <article class="feature">
               <h3>Keep each team inside its own workspace.</h3>
               <div>
                 <p>Separate files by team or project with owner, editor, and viewer roles, plus invitations and shared storage.</p>
@@ -1830,7 +1844,11 @@
             </details>
             <details class="faq-item">
               <summary>Do recipients need a FluxSend account?</summary>
-              <p>Only for targeted sharing between registered users. Quick share links can be opened by people outside your instance.</p>
+              <p>Only for targeted sharing between registered users. Quick share links and send-me upload links work for people outside your instance; send-me links are upload-only and drop files into a folder you choose.</p>
+            </details>
+            <details class="faq-item">
+              <summary>Can I restore an older version of a file?</summary>
+              <p>Yes. FluxSend keeps immutable file versions, so you can download, comment on, or restore an earlier version as the new current file. Retention keeps versions for as long as your file, workspace, or plan policy allows.</p>
             </details>
             <details class="faq-item">
               <summary>Where are the files stored?</summary>

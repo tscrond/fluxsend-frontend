@@ -11,9 +11,10 @@ Key facts:
 - License: MIT (open source)
 - Deployment: Docker / docker compose, self-hosted
 - Storage backends: S3, MinIO, Google Cloud Storage
-- Features: file storage, targeted sharing, quick share links, received files,
-  workspaces, API keys for automation, inline file preview, private-by-default
-  downloads, usage analytics
+- Features: file storage, targeted sharing, quick share links, send-me upload
+  links, immutable file versioning with restore and retention policies, received
+  files, workspaces, API keys for automation, inline file preview,
+  private-by-default downloads, usage analytics
 - Plans: Free (5 GB), Developer (50 GB), Enterprise (1 TB), Custom. The hosted
   SaaS instance offers these tiers; paid pricing and online billing are planned.
   Self-hosted instances assign plans through their administrator.
